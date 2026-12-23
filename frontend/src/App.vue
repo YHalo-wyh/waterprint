@@ -528,7 +528,9 @@ function signIn() {
       if (!shared.value && report.value.source === 'qzxy') {
         go(0, true)
         showNotice('已恢复你的 ' + store.personal.length + ' 条热水记录。')
-      } else showNotice('已登录，可在个人资料中查看自己的报告。')
+      } else {
+        showNotice(store.personal.length && store.campus?.school ? '已登录，可从校园广场查看自己的报告。' : '已登录。')
+      }
     }
   })
 }
@@ -617,12 +619,8 @@ function publish() {
   })
 }
 const linkOnly = ref('')
-const revokePending = ref(false)
 watch([version, heroName], () => {
   linkOnly.value = ''
-})
-watch(panel, () => {
-  revokePending.value = false
 })
 async function createLink() {
   if (linkOnly.value) return linkOnly.value
@@ -635,17 +633,9 @@ async function createLink() {
   linkOnly.value = id
   return id
 }
-function revokeLinks() {
-  if (!revokePending.value) {
-    revokePending.value = true
-    return
-  }
-  run(async () => {
-    await store.request('/reports/links/revoke', { method: 'POST' })
-    linkOnly.value = ''
-    revokePending.value = false
-    showNotice('已撤回私享链接，广场发布的报告保持不变。')
-  })
+async function revokeLinks() {
+  await store.request('/reports/links/revoke', { method: 'POST' })
+  linkOnly.value = ''
 }
 function withdrawn(id: string) {
   if (id === activeId.value) {
@@ -1028,17 +1018,6 @@ onBeforeUnmount(() => {
             </button>
           </div>
           <div class="profile-actions">
-            <button
-              v-if="store.personal.length && (shared || report.source !== 'qzxy')"
-              type="button"
-              @click="viewPersonal"
-            >
-              我的报告
-            </button>
-            <button v-if="report.source !== 'demo'" type="button" @click="showDemo">示例报告</button>
-            <button type="button" :disabled="busy" @click="revokeLinks">
-              {{ revokePending ? '确认撤回全部私享链接' : '撤回私享链接' }}
-            </button>
             <button type="button" :disabled="busy" @click="logout">退出登录</button>
           </div>
         </form>
@@ -1065,6 +1044,7 @@ onBeforeUnmount(() => {
           :name="heroName"
           :link-id="activeId"
           :create-link="createLink"
+          :revoke-links="store.isLoggedIn && !shared && report.source === 'qzxy' ? revokeLinks : undefined"
           @notice="showNotice"
         />
         <p v-if="hint && panel !== 'login' && panel !== 'profile'" role="status">{{ hint }}</p>

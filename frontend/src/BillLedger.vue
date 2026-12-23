@@ -44,17 +44,15 @@ const visible = computed(() =>
 const picker = ref<HTMLElement>()
 const trigger = ref<HTMLButtonElement>()
 const expanded = ref(false)
-const options = computed(() => [...Array.from({ length: pages.value }, (_, i) => i), -1])
-function label(i: number) {
-  return i < 0
-    ? '连续滚动'
-    : i * perPage.value +
-        1 +
-        ' – ' +
-        Math.min((i + 1) * perPage.value, rows.value.length) +
-        ' / ' +
-        rows.value.length +
-        ' 笔'
+const pageLabel = computed(() =>
+  page.value < 0
+    ? '连续滚动，切换账单页码'
+    : '账单第 ' + (page.value + 1) + ' 页，共 ' + pages.value + ' 页，选择账单范围',
+)
+function range(i: number) {
+  const first = i * perPage.value + 1
+  const last = Math.min((i + 1) * perPage.value, rows.value.length)
+  return first === last ? String(first) : first + '–' + last
 }
 function dismiss() {
   expanded.value = false
@@ -75,7 +73,7 @@ async function toggle() {
   expanded.value = !expanded.value
   if (expanded.value) {
     await nextTick()
-    focusOption(options.value.indexOf(page.value))
+    focusOption(page.value)
   }
 }
 function closeOutside(e: Event) {
@@ -215,28 +213,48 @@ function download() {
             <button
               ref="trigger"
               class="selector"
-              aria-label="账单页码或连续滚动"
+              :aria-label="pageLabel"
               :aria-expanded="expanded"
               aria-haspopup="listbox"
               @click="toggle"
               @keydown.down.prevent="toggle"
+              @keydown.up.prevent="toggle"
             >
-              {{ label(page) }} <Icon name="down" />
+              <span>{{ page < 0 ? '连续滚动' : range(page) }}</span>
+              <span class="total-count">/ {{ rows.length }} 笔</span>
+              <Icon name="down" />
             </button>
-            <div v-if="expanded" class="page-options" role="listbox" aria-label="选择账单范围">
+            <div
+              v-if="expanded"
+              class="page-options"
+              role="listbox"
+              aria-label="选择账单范围"
+              @keydown.home.prevent="focusOption(0)"
+              @keydown.end.prevent="focusOption(-1)"
+            >
+              <div class="page-ranges">
+                <button
+                  v-for="(_, i) in pages"
+                  :key="i"
+                  role="option"
+                  :aria-selected="page === i"
+                  :tabindex="page === i ? 0 : -1"
+                  @click="choose(i)"
+                  @keydown.down.prevent="focusOption(i + 1)"
+                  @keydown.up.prevent="focusOption(i - 1)"
+                >
+                  第 {{ i + 1 }} 页 <span>{{ range(i) }} 笔</span>
+                </button>
+              </div>
               <button
-                v-for="(i, k) in options"
-                :key="i"
                 role="option"
-                :aria-selected="page === i"
-                :tabindex="page === i ? 0 : -1"
-                @click="choose(i)"
-                @keydown.down.prevent="focusOption(k + 1)"
-                @keydown.up.prevent="focusOption(k - 1)"
-                @keydown.home.prevent="focusOption(0)"
-                @keydown.end.prevent="focusOption(-1)"
+                :aria-selected="page < 0"
+                :tabindex="page < 0 ? 0 : -1"
+                @click="choose(-1)"
+                @keydown.down.prevent="focusOption(0)"
+                @keydown.up.prevent="focusOption(pages - 1)"
               >
-                {{ label(i) }}<span aria-hidden="true">{{ page === i ? '✓' : '' }}</span>
+                连续滚动
               </button>
             </div>
           </div>
@@ -314,7 +332,7 @@ function download() {
   background: var(--glint);
 }
 .book {
-  padding: var(--space-md) var(--space-lg) var(--space-lg);
+  padding: var(--space-md) var(--space-lg);
   background: linear-gradient(145deg, var(--white), var(--foam));
   border-radius: 20px;
   box-shadow: var(--shadow);
@@ -371,27 +389,31 @@ function download() {
   justify-content: space-between;
   border-top: 1px dashed var(--edge);
   margin-top: var(--space-2xs);
+  padding-top: var(--space-xs);
 }
-.ledger-pages button {
+.ledger-pages > button {
   width: 44px;
   border-radius: 50%;
+  background: var(--mist);
 }
-.ledger-pages button:disabled {
+.ledger-pages > button:not(:disabled):hover {
+  background: var(--ice);
+}
+.ledger-pages > button:disabled {
+  background: transparent;
   color: var(--muted);
 }
 .page-picker {
   position: relative;
 }
 .page-picker .selector {
-  width: auto;
-  padding: 0 16px;
-  min-height: 40px;
-  border-radius: 24px;
-  background: var(--foam);
-  border: 1px solid var(--inkline);
-  box-shadow: 0 4px 16px #2446750c;
-  color: var(--dark);
-  font-size: 14px;
+  padding: 0 10px;
+  gap: 6px;
+  border-radius: var(--pill);
+}
+.selector .total-count {
+  color: var(--muted);
+  font-weight: 500;
 }
 .selector .icon {
   transition: rotate 0.2s;
@@ -405,30 +427,42 @@ function download() {
   bottom: calc(100% + 8px);
   left: 50%;
   translate: -50%;
-  width: min(222px, 74vw);
+  width: min(232px, 74vw);
   padding: 6px;
   border-radius: 20px;
   border: 1px solid var(--inkline);
   background: var(--white);
   box-shadow: 0 12px 38px #17447129;
   z-index: 4;
-  max-height: min(34dvh, 264px);
+  animation: openPages 0.2s var(--ease);
+  transform-origin: bottom;
+}
+.page-ranges {
+  max-height: min(29dvh, 210px);
   overflow: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--track) transparent;
-  animation: openPages 0.2s var(--ease);
-  transform-origin: bottom;
 }
 .page-options button {
   width: 100%;
-  border-radius: 14px;
-  justify-content: space-between;
-  padding: 0 14px;
+  border-radius: var(--pill);
+  justify-content: flex-start;
+  padding: 0 16px;
   font-size: 14px;
   font-weight: 500;
   color: var(--muted);
   min-height: 42px;
+}
+.page-options button::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.page-options button span {
+  margin-left: auto;
+  font-size: 13px;
 }
 .page-options button:hover,
 .page-options button:focus-visible {
@@ -440,9 +474,16 @@ function download() {
   color: var(--blue);
   font-weight: 650;
 }
-.page-options button:last-child {
-  border-top: 1px solid var(--inkline);
+.page-options button[aria-selected='true']::before {
+  background: currentColor;
+}
+.page-options > button {
+  margin-top: 4px;
+  justify-content: center;
   color: var(--blue);
+}
+.page-options > button:not([aria-selected='true'])::before {
+  display: none;
 }
 @keyframes openPages {
   from {
@@ -469,9 +510,6 @@ function download() {
   padding-block: var(--space-sm);
   border-top: 1px solid var(--inkline);
   font-size: 16px;
-}
-.book li:hover {
-  background: var(--mist);
 }
 .book li small {
   display: block;
@@ -540,6 +578,9 @@ function download() {
   }
   .book-head {
     padding-bottom: 0;
+  }
+  .ledger-pages {
+    padding-top: var(--space-2xs);
   }
   .book > .columns {
     padding-block: var(--space-xs);

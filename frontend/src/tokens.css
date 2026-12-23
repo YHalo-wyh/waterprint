@@ -9,6 +9,7 @@
  --deep:#052f9e;--lapis:#0046d6;--current:#0080ef;--tide:#0099d8;--spray:#00bcdd;--glint:#57ccff;--reef:#004b9a;
  --fog-top:#18a2db;--fog-mid:#0071c6;--fog-base:#064ac6;
  --font-body:"Manrope","Resource Han Rounded CN","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+ --font-user:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
  --font-display:var(--font-body);
  --font-number:var(--font-body);
  --space-3xs:2px;--space-2xs:4px;--space-xs:8px;--space-sm:12px;--space-md:16px;--space-lg:24px;--space-xl:40px;--space-2xl:64px;--space-3xl:96px;

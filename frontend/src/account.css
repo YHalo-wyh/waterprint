@@ -26,7 +26,7 @@ dialog.login-dialog {
 .login-fields .consent-check label{gap:6px;color:var(--ink)}
 .login-fields .consent-check input{width:17px;height:17px;accent-color:var(--blue);margin:0}
 .login-fields .policy-link{color:var(--blue);padding:0}
-.login-fields .policy-link:hover{text-decoration:underline;text-underline-offset:3px}
+.login-fields .policy-link:hover{color:var(--dark)}
 .login-fields .consent-check input:focus-visible{padding:0;outline-offset:2px}
 @media(max-width:375px){.login-fields .consent-check{font-size:12px}.login-fields .consent-check label{gap:4px}}
 @media(max-width:355px){.login-fields .consent-check{justify-content:center}.login-fields .consent-check label,.login-fields .consent-check button{min-height:29px}}
@@ -51,21 +51,28 @@ dialog.login-dialog {
   font-weight: 600;
 }
 .profile-fields label span { color: var(--muted); font-size: 12px; font-weight: 400; }
-.profile-fields input { margin: 0; height: 44px; background: var(--white); }
+.profile-fields input {
+  margin: 0;
+  height: 44px;
+  background: var(--white);
+  font: 400 16px/1.5 var(--font-user);
+}
+.profile-fields input:focus {
+  border-color: var(--blue);
+  outline: 1px solid var(--blue);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 3px var(--mist);
+}
 .profile-fields [role=status] { font-size: 13px; margin-top: 6px; line-height: 1.4; }
 .profile-fields .save-profile { margin-top: 20px; min-height: 46px; }
 .profile-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-  flex-wrap: wrap;
-  gap: 0 8px;
+  justify-content: center;
   margin-top: 12px;
   border-top: 1px solid var(--inkline);
   padding-top: 6px;
 }
-.profile-actions button { color: var(--muted); font-size: 14px; }
-.profile-actions button:first-child:not(:nth-last-child(2)) { color: var(--blue); }
+.profile-actions button { color: var(--muted); font-size: 14px; padding-inline: 18px; }
 .directory-dialog { max-width: min(510px, 94%); }
 .directory {
   display: grid;
@@ -140,8 +147,6 @@ dialog.login-dialog {
   .directory button { font-size: 13px; gap: 4px; padding-inline: 5px; }
   .directory .icon { display: none; }
   .profile-fields input { padding-inline: 8px; font-size: 14px; }
-  .profile-actions { column-gap: 5px; }
-  .profile-actions button { font-size: 12px; }
 }
 .flow .price-action{color:var(--blue);font-weight:550}
 .toast{pointer-events:none}

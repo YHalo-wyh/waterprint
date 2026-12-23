@@ -213,7 +213,7 @@ const ranked = computed(() => leaders(store.rankings, metric.value))
   animation: unfold 0.44s var(--ease) both;
 }
 .signed-note p {
-  font: 18px/1.8 var(--font-body);
+  font: 18px/1.8 var(--font-user);
   margin: 0;
 }
 .signed-note small {
