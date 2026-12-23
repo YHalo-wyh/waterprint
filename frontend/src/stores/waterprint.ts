@@ -27,7 +27,7 @@ export interface CommunityPost {
   mine: boolean
   messages: number
   liked: boolean
-  summary: Pick<Report, 'year' | 'totalUsageCount' | 'personality'>
+  summary: Pick<Report, 'year' | 'totalUsageCount' | 'personality'> & { buddyIndex: number }
   likes: number
   publishedAt?: string
 }

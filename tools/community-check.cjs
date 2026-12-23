@@ -228,7 +228,11 @@ async function main() {
     await api(wall + '?reportId=' + report.id, C, 'GET', undefined, 404)
     await api(wall, C, 'POST', { ...message, reportId: report.id }, 404)
     await api('/community/' + report.id + '/like', B, 'POST')
-    assert.equal((await api('/community', B))[0].liked, true)
+    const card = (await api('/community', B))[0]
+    assert.equal(card.liked, true)
+    const { classifyBuddy } = require('../backend/dist/reports/buddy.js')
+    assert.equal(card.summary.buddyIndex, classifyBuddy(summary.summary).index)
+    assert.equal(card.summary.hourStats, undefined)
     const liked = (await api('/community/rankings', B))[0]
     assert.equal(liked.liked, true)
     assert.equal(liked.likes, 1)

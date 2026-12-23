@@ -606,6 +606,36 @@ test('按明确单位读取时长，保留重复账单中的有效时长，不�
   assert.deepEqual(records.map(r => r.missingDuration ? null : r.durationMinutes),
     [1.2, 2.5, 62.05, 1.5, 7, 8 / 60, null, null, null, null])
 })
+test('广场封面按已发布的报告区分八种用水人格，水纹相同时也能区分，不返回明细', async () => {
+  const { CommunityService } = require('../backend/src/community/community.service.ts')
+  const summaries = [
+    ...[23, 7, 15].map((hour) => ({ hourStats: [{ hour, count: 10 }] })),
+    { durationCount: 10, totalDuration: 50 },
+    { durationCount: 10, totalDuration: 230 },
+    { locationStats: [3, 3, 4].map((count) => ({ count })) },
+    { monthStats: Array.from({ length: 10 }, () => ({ count: 1 })) },
+    {},
+  ]
+  const rows = summaries.map((stats, i) => ({
+    id: String(i),
+    summary: { year: 2026, totalUsageCount: 10, personality: { name: '晨间露珠' }, ...stats },
+    likes: [],
+    _count: { likes: 0, messages: 0 },
+  }))
+  const service = new CommunityService({
+    user: { findUnique: async () => ({ campusSchool: '演示校园', campusSyncedAt: new Date() }) },
+    report: { findMany: async () => rows },
+  })
+  const feed = await service.feed(12, 'viewer')
+  for (const [i, post] of feed.entries()) {
+    assert.deepEqual(post.summary, {
+      year: 2026, totalUsageCount: 10, personality: { name: '晨间露珠' }, buddyIndex: i,
+    })
+  }
+  rows.reverse()
+  assert.deepEqual((await service.feed(12, 'viewer', true)).map((p) => p.summary.buddyIndex), [7, 6, 5, 4, 3, 2, 1, 0])
+})
+
 test('公开榜不受动态条数限制，同一人只取最新记录，缺失指标为空', async () => {
   const { CommunityService } = require('../backend/src/community/community.service.ts')
   const row = (id, uid) => ({

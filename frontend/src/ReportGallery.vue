@@ -40,14 +40,15 @@ function greeting(id: string) {
 }
 const cards = computed(() =>
   props.posts.map((post) => {
-    const i = greeting(post.id)
-    const art = i % buddies.length
+    const index = post.summary.buddyIndex
+    const buddy = buddies[index]
     return {
       post,
-      wish: wishes[i],
-      portrait: portraits[art],
-      color: buddies[art].color,
-      light: buddies[art].light,
+      wish: wishes[greeting(post.id)],
+      portrait: portraits[index] ?? '/art/pearl.webp',
+      name: buddy?.name ?? '',
+      color: buddy?.color ?? 'var(--blue)',
+      light: buddy?.light ?? 'var(--ice)',
     }
   }),
 )
@@ -86,17 +87,17 @@ function reset() {
 </script>
 <template>
   <div class="report-grid">
-    <article v-for="{ post, wish, portrait, color, light } in cards" :key="post.id" class="postcard">
+    <article v-for="{ post, wish, portrait, name, color, light } in cards" :key="post.id" class="postcard">
       <button
         class="cover"
         :class="{ flipped: selected?.id === post.id }"
         :style="{ '--tint': light, '--accent': color }"
-        :aria-label="'翻看' + post.nickname + '的年度报告，' + wish"
+        :aria-label="['翻看' + post.nickname + '的年度报告', name, wish].filter(Boolean).join('，')"
         aria-haspopup="dialog"
         @click="flip(post)"
       >
         <span class="stamp">{{ post.year }} · 年度报告 <Icon name="turn" /></span>
-        <img class="mascot-art" :src="portrait" alt="" loading="lazy" />
+        <img class="mascot-art" :src="portrait" :alt="name" loading="lazy" />
         <svg class="swells" viewBox="0 0 260 58" preserveAspectRatio="none" aria-hidden="true">
           <path v-for="i in 8" :key="i" :d="'M0 ' + (14 + i * 3) + ' C94 -16 172 85 260 ' + (8 + i * 4)" />
         </svg>

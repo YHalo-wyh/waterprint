@@ -9,7 +9,8 @@ import { IsOptional, IsString, MaxLength, Matches } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { auditTime, filter, interval, map, merge, Subject } from 'rxjs';
 import { reportScope } from '../report-year';
-import { accountNickname, publicNickname } from '../reports/annual';
+import { accountNickname, publicNickname, type Report } from '../reports/annual';
+import { classifyBuddy } from '../reports/buddy';
 import { PrismaService } from '../prisma/prisma.service';
 
 export class NewMessage {
@@ -86,12 +87,17 @@ export class CommunityService {
       },
     });
     return rows.map(({ _count, user, likes, userId, summary, ...r }) => {
-      const value = summary as Prisma.JsonObject;
+      const value = summary as unknown as Report;
       return {
         ...r,
         nickname: publicNickname(r.nickname),
         avatarKey: user?.avatarKey,
-        summary: { year: value.year, totalUsageCount: value.totalUsageCount, personality: value.personality },
+        summary: {
+          year: value.year,
+          totalUsageCount: value.totalUsageCount,
+          personality: value.personality,
+          buddyIndex: classifyBuddy(value).index,
+        },
         likes: _count.likes,
         messages: _count.messages,
         liked: likes.length > 0,
