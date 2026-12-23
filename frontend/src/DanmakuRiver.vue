@@ -47,7 +47,7 @@ function rotate(i: number) {
 }
 </script>
 <template>
-  <div class="river" :class="{ paused: paused || !active, stationary: still }">
+  <div class="river" :class="{ paused: !active, stationary: still || paused }">
     <svg viewBox="0 0 500 216" preserveAspectRatio="none" aria-hidden="true">
       <path
         v-for="i in 13"
@@ -71,13 +71,16 @@ function rotate(i: number) {
       <div v-for="(item, k) in lanes" :key="k" class="lane">
         <div
           class="flowline"
-          :style="{ '--duration': 10 + k * 2 + 's', '--lead': [-3, -7, -4][k] + 's' }"
+          :style="{
+            '--duration': 14 + k * 2 + item.text.length * 0.15 + 's',
+            '--lead': [-5, -10, -4][k] + 's',
+          }"
           @animationiteration="rotate(k)"
         >
           <button
             class="wish"
-            tabindex="-1"
-            :aria-label="'查看' + item.nickname + '的留言'"
+            :tabindex="still || paused ? 0 : -1"
+            :aria-label="item.nickname + '：' + item.text"
             @click="emit('locate', item.id)"
           >
             <Avatar :avatar-key="item.avatarKey" /><b>{{ item.nickname }}</b>
@@ -103,9 +106,10 @@ function rotate(i: number) {
   display: grid;
   align-content: center;
   gap: 8px;
-  height: clamp(186px, 31dvh, 300px);
-  margin-top: 12px;
-  padding-bottom: 22px;
+  min-height: clamp(186px, 28dvh, 300px);
+  border-radius: 24px;
+  background: linear-gradient(125deg, var(--sky), var(--foam) 56%, var(--mist));
+  padding: 16px 0 38px;
   --avatar-size: 25px;
 }
 svg {
@@ -133,8 +137,8 @@ svg {
 }
 .freeze {
   position: absolute;
-  bottom: 0;
-  right: 0;
+  bottom: 4px;
+  right: 14px;
   font-size: 13px;
   min-height: 32px;
   color: var(--muted);
@@ -147,17 +151,16 @@ svg {
 }
 .flowline {
   width: max-content;
-  max-width: 100%;
   animation: driftBy var(--duration) linear var(--lead) infinite;
   will-change: transform;
 }
 .wish {
-  max-width: 97%;
   min-height: 39px;
   display: flex;
   gap: 8px;
   font-size: 14px;
-  font-weight: 450;
+  font-family: var(--font-user);
+  font-weight: 400;
   background: var(--foam);
   border: 1px solid var(--inkline);
   padding: 5px 15px 5px 6px;
@@ -167,15 +170,10 @@ svg {
 .wish:hover {
   border-color: var(--current);
 }
-.wish span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.wish > * {
+  flex: none;
 }
 .flowline b {
-  flex: none;
-  max-width: min(6em, 26%);
-  overflow: hidden;
-  text-overflow: ellipsis;
   color: var(--blue);
   font-size: 13px;
 }
@@ -192,6 +190,21 @@ svg {
   margin: 0 auto;
   max-width: 94%;
 }
+.stationary .lane {
+  mask-image: none;
+}
+.stationary .wish {
+  max-width: 100%;
+  white-space: normal;
+  flex-wrap: wrap;
+  height: auto;
+  padding: 8px 14px;
+  border-radius: 18px;
+}
+.stationary .wish :is(span, b) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 @keyframes driftBy {
   from {
     transform: translateX(100cqw);
@@ -202,18 +215,16 @@ svg {
 }
 @media (max-width: 760px) {
   .river {
-    height: clamp(74px, 11dvh, 102px);
-    min-height: 64px;
+    min-height: 114px;
     margin: 0;
     gap: 0;
-    padding: 0 57px 0 0;
+    padding: 8px 0 38px;
     --avatar-size: 19px;
   }
   .river:not(:has(.lane)) {
     padding: 0;
   }
   .freeze {
-    top: 0;
     min-width: 55px;
   }
   .lane {
@@ -234,8 +245,7 @@ svg {
 }
 @media (max-height: 645px) and (max-width: 760px) {
   .river {
-    min-height: 38px;
-    height: 44px;
+    min-height: 76px;
   }
   .quiet img {
     display: none;

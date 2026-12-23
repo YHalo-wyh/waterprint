@@ -5,7 +5,7 @@ import { useDrops } from './drops'
 import WaterScene from './WaterScene.vue'
 import StoryParticles from './StoryParticles.vue'
 import PriceEditor from './PriceEditor.vue'
-import { defaultNickname, useWaterprintStore, type Report, type UsageRecord } from './stores/waterprint'
+import { useWaterprintStore, type Report, type UsageRecord } from './stores/waterprint'
 import {
   buildReport,
   deviceStats,
@@ -412,6 +412,7 @@ function useReport(value: Report, list: UsageRecord[], id = '') {
 function accept(data: UsageRecord[], invalid = 0, price?: number) {
   if (!consent.value) return
   const subset = reportRecords(data)
+  const timed = subset.filter((r) => !r.missingDuration).length
   useReport(buildReport(subset, 'qzxy', store.profile.nickname, price), subset)
   close()
   go(0)
@@ -420,7 +421,8 @@ function accept(data: UsageRecord[], invalid = 0, price?: number) {
       REPORT_YEAR +
       ' 年的 ' +
       subset.length +
-      ' 条记录' +
+      ' 笔账单' +
+      (timed ? '，其中 ' + timed + ' 笔有用水时长' : '，未获取到用水时长') +
       (subset.length < data.length ? '，其他年份已略过' : '') +
       (invalid ? '，另有 ' + invalid + ' 条日期无效' : ''),
   )
@@ -536,13 +538,13 @@ function signIn() {
 }
 const profileChanged = computed(
   () =>
-    (nickname.value.trim() || defaultNickname) !== store.profile.nickname ||
+    (nickname.value.trim() || store.mobile) !== store.profile.nickname ||
     signature.value.trim() !== (store.profile.signature || ''),
 )
 function saveProfile() {
   if (!profileChanged.value) return
   run(async () => {
-    if (!(await store.saveProfile(nickname.value.trim() || defaultNickname, signature.value.trim()))) return
+    if (!(await store.saveProfile(nickname.value.trim() || store.mobile, signature.value.trim()))) return
     pendingId = ''
     if (!shared.value && report.value.source !== 'demo') report.value.nickname = store.profile.nickname
     void store.loadRankings()
@@ -725,7 +727,7 @@ onBeforeUnmount(() => {
   >
     <LiquidLight :still="still || !!panel" :chapter="activeChapter" />
     <StoryParticles v-if="!communityOpen" ref="particles" :chapters="chapters" :still="still || !!panel" />
-    <header class="topbar">
+    <header class="topbar" :class="{ 'plaza-topbar': communityOpen }">
       <a
         class="brand"
         href="#top"
@@ -749,12 +751,10 @@ onBeforeUnmount(() => {
         >
           <Avatar
             v-if="store.isLoggedIn"
-            :avatar-key="report.source === 'demo' && !awaitingPersonal ? null : store.profile.avatarKey"
+            :avatar-key="store.profile.avatarKey"
           /><Icon v-else name="person" /><span :class="{ 'sign-in-label': !store.isLoggedIn }">{{
             store.isLoggedIn
-              ? report.source === 'demo'
-                ? '个人资料'
-                : store.customNickname || '个人资料'
+              ? store.customNickname || store.mobile
               : '登录'
           }}</span>
         </button>
@@ -1003,7 +1003,7 @@ onBeforeUnmount(() => {
               v-model="nickname"
               maxlength="24"
               autocomplete="nickname"
-              :placeholder="'留空显示「' + defaultNickname + '」'"
+              :placeholder="'留空显示「' + store.mobile + '」'"
             />
             <label for="signature">个人签名<span>选填 · 本校热水榜可见</span></label>
             <input
@@ -1024,7 +1024,7 @@ onBeforeUnmount(() => {
         <CampusSync v-else-if="panel === 'sync' && consent" :consent="consent" auto @synced="showBills" />
         <div v-else-if="panel === 'publish'">
           <p>
-            本校同学能在广场看到你的头像、昵称和签名。任何拿到分享链接的人都能查看“{{
+            本校同学能在广场看到你的头像、昵称「{{ heroName }}」和签名。任何拿到分享链接的人都能查看“{{
               heroName
             }}”的热水使用日期与次数{{ hasPlaces(report) ? '、地点' : '' }}{{ waterFor(report) ? '、水量' : ''
             }}{{

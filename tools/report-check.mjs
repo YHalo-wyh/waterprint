@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { waterBuddy, portraits } from '../frontend/src/buddy.ts'
 import {
+  accountNickname,
+  maskedNickname,
   buildReport,
   createDemoRecords,
   hasPlaces,
@@ -23,6 +25,13 @@ import {
 import { shareLink, networkScope, reportEntry } from '../frontend/src/shareLink.ts'
 import { compare, leaders, ownStats } from '../frontend/src/ranking.ts'
 import { analogy, comparisons, percentage } from '../frontend/src/waterScale.ts'
+
+test('默认昵称只展示手机号首尾，保留自定义昵称，异常号码不回显', () => {
+  assert.equal(maskedNickname('13800001234'), '138****1234')
+  assert.equal(accountNickname('水迹同学', '13800001234'), '138****1234')
+  assert.equal(accountNickname('晚风', '13800001234'), '晚风')
+  assert.equal(maskedNickname('13800001234x'), '校园用户')
+})
 
 test('海报二维码只指向站点首页，不包含个人报告编号或查询参数', () => {
   assert.equal(reportEntry('https://report.example/report/abc?demo=1#community'), 'https://report.example/')

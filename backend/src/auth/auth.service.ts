@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { CampusSmsService } from './campus-sms.service';
+import { accountNickname, maskedNickname } from '../reports/annual';
 
 @Injectable()
 export class AuthService {
@@ -31,13 +32,13 @@ export class AuthService {
     const user = await this.prisma.user.upsert({
       where: { phone },
       update: {},
-      create: { phone },
+      create: { phone, nickname: maskedNickname(phone) },
       select: { id: true, phone: true, nickname: true, signature: true, avatarKey: true },
     });
     const jti = randomUUID();
     const accessToken = await this.jwt.signAsync({ sub: user.id, phone: user.phone, jti });
     const importWindow = this.campus.allowImport(jti, account);
-    return { accessToken, importWindow, user };
+    return { accessToken, importWindow, user: { ...user, nickname: accountNickname(user.nickname, user.phone) } };
   }
 
   async profile(userId: string) {
@@ -46,7 +47,7 @@ export class AuthService {
       select: { id: true, phone: true, nickname: true, signature: true, avatarKey: true },
     });
     if (!user) throw new UnauthorizedException('用户不存在');
-    return user;
+    return { ...user, nickname: accountNickname(user.nickname, user.phone) };
   }
 
   async updateProfile(userId: string, nicknameInput: string, signatureInput?: string) {

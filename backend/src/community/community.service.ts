@@ -9,7 +9,7 @@ import { IsOptional, IsString, MaxLength, Matches } from 'class-validator';
 import { Prisma } from '@prisma/client';
 import { auditTime, filter, interval, map, merge, Subject } from 'rxjs';
 import { reportScope } from '../report-year';
-import { publicNickname } from '../reports/annual';
+import { accountNickname, publicNickname } from '../reports/annual';
 import { PrismaService } from '../prisma/prisma.service';
 
 export class NewMessage {
@@ -113,11 +113,13 @@ export class CommunityService {
         summary: true,
         source: true,
         user: { select: { avatarKey: true, signature: true } },
+        likes: { where: { userId: viewer }, select: { reportId: true } },
+        _count: { select: { likes: true } },
       },
     });
     const seen = new Set<string>();
     const number = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null);
-    return rows.flatMap(({ userId, id, nickname, summary, source, user }) => {
+    return rows.flatMap(({ userId, id, nickname, summary, source, user, likes, _count }) => {
       if (!userId || seen.has(userId) || !summary || typeof summary !== 'object' || Array.isArray(summary))
         return [];
       if (summary.source !== source || summary.year !== reportScope.year || !number(summary.totalUsageCount))
@@ -146,6 +148,8 @@ export class CommunityService {
           nickname: publicNickname(nickname),
           avatarKey: user?.avatarKey,
           signature: user?.signature,
+          liked: likes.length > 0,
+          likes: _count.likes,
           mine: userId === viewer,
           count: number(summary.totalUsageCount),
           days: number(summary.activeDays),
@@ -214,7 +218,7 @@ export class CommunityService {
         reportId: true,
         createdAt: true,
         userId: true,
-        user: { select: { nickname: true, avatarKey: true } },
+        user: { select: { nickname: true, phone: true, avatarKey: true } },
         likes: { where: { userId: viewer ?? '' }, select: { messageId: true } },
         flags: { where: { userId: viewer ?? '' }, select: { messageId: true } },
         _count: { select: { likes: true } },
@@ -225,7 +229,7 @@ export class CommunityService {
       more: rows.length > take(limit),
       items: rows.slice(0, take(limit)).map(({ user, userId, _count, likes, flags, ...item }) => ({
         ...item,
-        nickname: publicNickname(user.nickname),
+        nickname: accountNickname(user.nickname, user.phone),
         avatarKey: user.avatarKey,
         mine: userId === viewer,
         liked: !!likes.length,

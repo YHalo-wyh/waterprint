@@ -19,6 +19,7 @@ async function main() {
   const pg = new PrismaClient()
   const projects = { 3: 23, 4: 24 }
   const schools = { 22: '演示校园', 23: '第二大学' }
+  let usageDurationSeconds
   const campus = createServer(async (req, res) => {
     const u = new URL(req.url, 'http://localhost')
     const month = u.searchParams.get('month')
@@ -43,6 +44,7 @@ async function main() {
                     consumeDate: month + '-01 06:10:00',
                     consumeMoney: u.searchParams.get('projectId') === '23' ? '0.60' : '0.24',
                     deviceName: 'private-device',
+                    usageDurationSeconds,
                   },
                 },
               ]
@@ -104,6 +106,7 @@ async function main() {
     const A = a.accessToken,
       B = b.accessToken
     const wall = '/community/messages'
+    assert.equal(a.user.nickname, '138****0001')
     const C = (await login(3)).accessToken,
       D = (await login(4)).accessToken
     const message = { text: '新的一年，想在每个周末看日出。' }
@@ -226,15 +229,23 @@ async function main() {
     await api(wall, C, 'POST', { ...message, reportId: report.id }, 404)
     await api('/community/' + report.id + '/like', B, 'POST')
     assert.equal((await api('/community', B))[0].liked, true)
+    const liked = (await api('/community/rankings', B))[0]
+    assert.equal(liked.liked, true)
+    assert.equal(liked.likes, 1)
+    assert.equal((await api('/community/rankings', A))[0].liked, false)
     assert.equal((await api('/community?sort=popular&cursor=' + report.id, B)).length, 0)
     assert.equal((await api('/community?mine=1', B)).length, 0)
     await api('/community/' + report.id + '/like', B, 'DELETE')
+    assert.equal((await api('/community/rankings', B))[0].likes, 0)
     assert.equal((await api('/community/rankings', A))[0].mine, true)
     const post = await api(wall, B, 'POST', {
       text: '早起打卡成功，明天继续。',
       reportId: report.id,
     })
-    assert.equal((await api(wall + '?reportId=' + report.id, A)).items[0].id, post.id)
+    const comment = (await api(wall + '?reportId=' + report.id, A)).items[0]
+    assert.equal(comment.id, post.id)
+    assert.equal(comment.nickname, '138****0002')
+    assert(!JSON.stringify(comment).includes(b.user.phone))
     assert.equal((await api(wall, A)).items.length, 1)
     // An account changing schools can receive the same order IDs at its new campus.
     const fifth = await login(5)
@@ -269,6 +280,13 @@ async function main() {
     assert.deepEqual(await api('/community/rankings', E), [])
     projects[5] = 22
     assert.deepEqual((await resync()).records, before.records)
+    usageDurationSeconds = 150
+    const filled = await api('/sync/qzxy', B, 'POST', { year: 2026, consent: true, password: 'testing' })
+    assert.equal(filled.imported, 0)
+    assert.equal(filled.records.length, before.records.length)
+    assert.ok(filled.records.every(r => !r.missingDuration && r.durationMinutes === 2.5))
+    assert.ok((await api('/sync/qzxy/saved', A)).records.every(r => r.missingDuration))
+    usageDurationSeconds = undefined
     if (preview) {
       console.log('TEST_PREVIEW_READY')
       await once(process.stdin, 'data')

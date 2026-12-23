@@ -6,6 +6,8 @@ export interface PublicStats {
   signature?: string | null
   nickname: string
   mine: boolean
+  likes: number
+  liked: boolean
   amount: number | null
   duration: number | null
   longest: number | null
@@ -54,6 +56,8 @@ export function ownStats(r: Report): PublicStats {
     id: r.id ?? '',
     nickname: r.nickname,
     mine: true,
+    likes: 0,
+    liked: false,
     amount: r.amountCount === r.totalUsageCount ? r.totalAmount : null,
     duration: complete ? r.totalDuration : null,
     longest: complete ? (r.longest?.duration ?? null) : null,

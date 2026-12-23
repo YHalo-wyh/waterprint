@@ -592,12 +592,28 @@ test('只有开关水时间成对且顺序正确时才推算时长，直接时�
     [2.5, null, null, 3],
   )
 })
+test('按明确单位读取时长，保留重复账单中的有效时长，不把结算时间当关水时间', () => {
+  const consumeDate = '2026-02-02 20:12:00'
+  const cases = [
+    { durationSeconds: 72 }, { usageDuration: '00:02:30' }, { useDuration: '1小时2分3秒' },
+    { useStartTime: '2026-02-01 23:59:00', useEndTime: '2026-02-02 00:00:30' },
+    { durationMinutes: '7分钟' }, { usageDurationMillis: '8000毫秒' },
+    { useStartTime: consumeDate, payTime: '2026-02-02 20:25:00' },
+    { useTimeStr: '08:23:00' }, { durationSeconds: -1 }, { usageDuration: 34567 },
+  ]
+  const data = cases.map((extra, orderId) => ({ consumeBillDTO: { orderId, consumeDate, ...extra } }))
+  const { records } = normalizeHistory([...data, { orderId: 0, consumeDate }], 2026)
+  assert.deepEqual(records.map(r => r.missingDuration ? null : r.durationMinutes),
+    [1.2, 2.5, 62.05, 1.5, 7, 8 / 60, null, null, null, null])
+})
 test('公开榜不受动态条数限制，同一人只取最新记录，缺失指标为空', async () => {
   const { CommunityService } = require('../backend/src/community/community.service.ts')
   const row = (id, uid) => ({
     id,
     userId: uid,
     nickname: '测试',
+    likes: uid === 'alice' ? [{ reportId: id }] : [],
+    _count: { likes: 5 },
     source: 'qzxy',
     summary: {
       source: 'qzxy',
@@ -634,6 +650,9 @@ test('公开榜不受动态条数限制，同一人只取最新记录，缺失�
   assert.equal(board[0].id, 'new')
   assert.equal(board[0].amount, 3.14)
   assert.equal(board[0].mine, true)
+  assert.equal(board[0].liked, true)
+  assert.equal(board[0].likes, 5)
+  assert.equal(board[1].liked, false)
   assert.equal(board[0].duration, null)
   assert.equal(board[0].water, null)
   assert.equal(board[0].busiestHour, 1)

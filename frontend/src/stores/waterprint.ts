@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import type { PublicStats } from '../ranking'
-import { record, REPORT_YEAR } from '../report'
+import { maskedNickname, record, REPORT_YEAR } from '../report'
 import { defineStore } from 'pinia'
 
 import type { Report, UsageRecord } from '../report'
@@ -32,7 +32,6 @@ export interface CommunityPost {
   publishedAt?: string
 }
 
-export const defaultNickname = '水迹同学'
 const tokenKey = 'waterprint-v2-token'
 const profileKey = 'waterprint-v2-profile'
 const retryKey = 'waterprint-campus-retry-at'
@@ -53,7 +52,7 @@ export const useWaterprintStore = defineStore('waterprint', () => {
     nickname: string
     signature?: string | null
     avatarKey?: string | null
-  }>(readStored(profileKey, { id: '', phone: '', nickname: defaultNickname }))
+  }>(readStored(profileKey, { id: '', phone: '', nickname: '' }))
   const rankings = ref<PublicStats[]>([])
   const rankingError = ref(false)
   let rankingRevision = 0
@@ -78,9 +77,9 @@ export const useWaterprintStore = defineStore('waterprint', () => {
   const importUntil = ref(0)
   const campus = ref<CampusData['campus']>()
   const personal = ref<UsageRecord[]>([])
-  const mobile = computed(() => profile.value.phone.replace(/^(\d{3})\d{4}(\d{4})$/, '$1 **** $2'))
+  const mobile = computed(() => maskedNickname(profile.value.phone))
   const customNickname = computed(() =>
-    profile.value.nickname === defaultNickname ? '' : profile.value.nickname,
+    profile.value.nickname === mobile.value || profile.value.nickname === '水迹同学' ? '' : profile.value.nickname,
   )
   let revision = 0
   const isLoggedIn = computed(() => Boolean(token.value))
@@ -95,7 +94,7 @@ export const useWaterprintStore = defineStore('waterprint', () => {
     campusRetryAt.value = 0
     sessionStorage.removeItem(retryKey)
     token.value = ''
-    profile.value = { id: '', phone: '', nickname: defaultNickname }
+    profile.value = { id: '', phone: '', nickname: '' }
   }
 
   async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -205,9 +204,9 @@ export const useWaterprintStore = defineStore('waterprint', () => {
       body: JSON.stringify({ year: report.year, flow: report.water?.flow }),
     })
   }
-  async function getReport(id: string) {
+  async function getReport(id: string, publicOnly = false) {
     const saved = await request<{ summary: Report; nickname: string; visibility: string }>(`/reports/${id}`)
-    if (!['PUBLIC','LINK'].includes(saved.visibility)) throw new Error('报告未公开')
+    if (saved.visibility !== 'PUBLIC' && (publicOnly || saved.visibility !== 'LINK')) throw new Error('报告未公开')
     if (
       saved.summary?.year !== REPORT_YEAR ||
       !saved.summary.peakDay?.date?.startsWith(REPORT_YEAR + '-') ||

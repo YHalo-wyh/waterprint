@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { REPORT_YEAR } from '../report-year';
+import { accountNickname } from '../reports/annual';
 import { normalizeHistory } from './qzxy';
 import { CampusSmsService } from '../auth/campus-sms.service';
 import { billMonths, fetchCampusSchool, fetchHistory, isRow } from './qzxy-client';
@@ -64,7 +65,7 @@ export class SyncService {
       user: {
         id: owner.id,
         phone: owner.phone,
-        nickname: owner.nickname,
+        nickname: accountNickname(owner.nickname, owner.phone),
         signature: owner.signature,
         avatarKey: owner.avatarKey,
       },
@@ -194,6 +195,22 @@ export class SyncService {
         ),
         skipDuplicates: true,
       });
+      // Repeated syncs can fill missing times without rewriting prices or existing durations.
+      const timed = records
+        .filter((r) => !r.missingDuration)
+        .map((r) => ({
+          key: config.projectId + ':' + r.externalId,
+          minutes: r.durationMinutes,
+        }));
+      if (timed.length && result.count < records.length) {
+        await tx.$executeRaw`
+          UPDATE "UsageRecord" AS u
+          SET "durationMinutes" = t.minutes, raw = jsonb_set(u.raw, '{missingDuration}', 'false'::jsonb)
+          FROM jsonb_to_recordset(${JSON.stringify(timed)}::jsonb) AS t(key text, minutes double precision)
+          WHERE u."userId" = ${user.sub} AND u.source = 'qzxy' AND u."externalId" = t.key
+            AND u.raw->>'missingDuration' = 'true'
+        `;
+      }
       return result.count;
     });
     const saved = await this.saved(user);

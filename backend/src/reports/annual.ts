@@ -43,6 +43,12 @@ export interface Report {
 }
 
 export const REPORT_YEAR = 2026;
+export function maskedNickname(phone: string) {
+  return /^1[3-9]\d{9}$/.test(phone) ? phone.slice(0, 3) + '****' + phone.slice(-4) : '校园用户';
+}
+export function accountNickname(name: string, phone: string) {
+  return !name || name === '水迹同学' ? maskedNickname(phone) : publicNickname(name);
+}
 export function publicNickname(name?: string) {
   return name && !/1[3-9]\d{9}/.test(name.normalize('NFKC').replace(/[\s-]/g, '')) ? name : '水迹同学';
 }

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const paths = {
+  message: 'M20 11a8 8 0 0 1-8 8H5l1.6-3A8 8 0 1 1 20 11ZM9 10h6m-6 3h3',
   music: 'M9 17V6l11-3v12M9 10l11-3M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   play: 'M7 4.5v15l12-7.5Z',
   pause: 'M8 5v14M16 5v14',

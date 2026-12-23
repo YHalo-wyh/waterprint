@@ -89,25 +89,67 @@ function readLiters(raw: Row) {
   }
 }
 
+// Only use explicit durations or two boundaries from the same water session.
+// Payment/settlement timestamps and the next order are not valve events.
+function readDuration(raw: Row) {
+  for (const [keys, divisor] of [
+    [['usageDurationMillis', 'durationMillis', 'useDurationMillis'], 60000],
+    [['usageDurationSeconds', 'durationSeconds', 'useDurationSeconds', 'waterDurationSeconds'], 60],
+    [['usageDurationMinutes', 'durationMinutes', 'useDurationMinutes', 'minutes'], 1],
+  ] as const) {
+    for (const key of keys) {
+      const suffix = divisor === 60000 ? /毫秒$/ : divisor === 60 ? /秒$/ : /分钟$/;
+      const value = text(raw[key]).replace(suffix, '').trim();
+      if (/^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(+value)) return +value / divisor;
+    }
+  }
+  for (const key of [
+    'duration',
+    'usageDuration',
+    'useDuration',
+    'waterDuration',
+    'durationStr',
+    'useTimeStr',
+  ]) {
+    const value = text(raw[key]).replace(/\s/g, '');
+    if (key === 'duration' && /^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(+value)) return +value;
+    const clock = value.match(/^(\d{1,3}):([0-5]\d):([0-5]\d(?:\.\d+)?)$/);
+    if (clock && key !== 'useTimeStr') return +clock[1] * 60 + +clock[2] + +clock[3] / 60;
+    const units = value.match(/^(?:(\d+)小时)?(?:(\d+(?:\.\d+)?)分(?:钟)?)?(?:(\d+(?:\.\d+)?)秒)?$/);
+    if (value && units) {
+      const minutes = Number(units[1] ?? 0) * 60 + Number(units[2] ?? 0) + Number(units[3] ?? 0) / 60;
+      if (Number.isFinite(minutes)) return minutes;
+    }
+  }
+  for (const [from, to] of [
+    [
+      text(raw.usageStartedAtMillis, raw.usageStartedAt, raw.openedAtMillis, raw.openedAt),
+      text(raw.usageEndedAtMillis, raw.usageEndedAt, raw.closedAtMillis, raw.closedAt),
+    ],
+    [raw.usageStartTime, raw.usageEndTime],
+    [raw.useStartTime, raw.useEndTime],
+    [raw.openWaterTime, raw.closeWaterTime],
+    [raw.waterStartTime, raw.waterEndTime],
+    [raw.openTime, raw.closeTime],
+  ]) {
+    const start = dateOf({ usedAt: from });
+    const end = dateOf({ usedAt: to });
+    if (start && end && !start.dateOnly && !end.dateOnly && end.usedAt >= start.usedAt)
+      return (+end.usedAt - +start.usedAt) / 60000;
+  }
+}
+
 function normalize(item: unknown) {
   if (!isRow(item)) return;
   const bill = isRow(item.consumeBillDTO) ? item.consumeBillDTO : item;
   const raw = bill === item ? item : { ...item, ...bill };
-  const when = dateOf(raw);
+  const when =
+    dateOf(raw) ??
+    dateOf({
+      usedAt: text(raw.usageStartTime, raw.useStartTime, raw.openWaterTime, raw.waterStartTime, raw.openTime),
+    });
   if (!when) return;
-  const ms = numeric(raw.usageDurationMillis, raw.durationMillis);
-  let minutes = ms == null ? numeric(raw.durationMinutes, raw.duration, raw.minutes) : ms / 60000;
-  // A debit time alone gives no information about how long a valve was open.
-  if (minutes == null) {
-    const start = dateOf({
-      usedAt: text(raw.usageStartedAtMillis, raw.usageStartedAt, raw.openedAtMillis, raw.openedAt),
-    });
-    const end = dateOf({
-      usedAt: text(raw.usageEndedAtMillis, raw.usageEndedAt, raw.closedAtMillis, raw.closedAt),
-    });
-    if (start && end && !start.dateOnly && !end.dateOnly && end.usedAt >= start.usedAt)
-      minutes = (+end.usedAt - +start.usedAt) / 60000;
-  }
+  const minutes = readDuration(raw);
   const charge = numeric(raw.consumeMoney, raw.consumeMoneyStr, raw.amount, raw.money);
   const amount = charge != null && charge >= 0 ? Math.round(charge * 1000) / 1000 : undefined;
   const liters = readLiters(bill) ?? (item === bill ? undefined : readLiters(item));
@@ -126,6 +168,9 @@ function normalize(item: unknown) {
     typeof raw.device === 'string' ? raw.device : '',
   );
   const order = text(raw.orderNo, raw.orderId, raw.consumeOrderId, raw.id);
+  const legacyMs = numeric(raw.usageDurationMillis, raw.durationMillis);
+  const legacyMinutes =
+    legacyMs != null ? legacyMs / 60000 : numeric(raw.durationMinutes, raw.duration, raw.minutes);
   const externalId =
     order ||
     createHash('sha256')
@@ -134,7 +179,12 @@ function normalize(item: unknown) {
         JSON.stringify([
           when.usedAt,
           amount,
-          minutes,
+          // Preserve the original key when a new duration field appears on re-sync.
+          legacyMinutes ??
+            (text(raw.usageStartedAtMillis, raw.usageStartedAt, raw.openedAtMillis, raw.openedAt) &&
+            text(raw.usageEndedAtMillis, raw.usageEndedAt, raw.closedAtMillis, raw.closedAt)
+              ? minutes
+              : undefined),
           liters,
           text(raw.buildingName, raw.location, raw.place),
           text(raw.deviceName, raw.device),
@@ -161,7 +211,15 @@ export function normalizeHistory(rows: unknown[], year?: number) {
     throw new BadGatewayException('未能识别趣智校园记录的日期，未保存任何记录。');
   }
   const selected = parsed.filter((r) => !year || Number(r.day.slice(0, 4)) === year);
-  const unique = new Map(selected.map((row) => [row.externalId, row]));
+  const unique = new Map<string, (typeof selected)[number]>();
+  for (const row of selected) {
+    const prior = unique.get(row.externalId);
+    if (row.missingDuration && prior && !prior.missingDuration) {
+      row.durationMinutes = prior.durationMinutes;
+      row.missingDuration = false;
+    }
+    unique.set(row.externalId, row);
+  }
   return {
     records: [...unique.values()],
     invalid: rows.length - parsed.length,

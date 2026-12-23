@@ -8,7 +8,8 @@ const props = defineProps<{
   report: Report
   name: string
   linkId?: string
-  createLink: () => Promise<string>
+  createLink?: () => Promise<string>
+  publicCard?: boolean
   revokeLinks?: () => Promise<void>
 }>()
 const emit = defineEmits<{ notice: [msg: string] }>()
@@ -80,7 +81,8 @@ async function copy() {
   confirming.value = false
   copying.value = true
   try {
-    const id = props.linkId || (isPersonal ? await props.createLink() : undefined)
+    if (isPersonal && !props.createLink) throw new Error('暂时无法生成私享链接。')
+    const id = props.linkId || (isPersonal ? await props.createLink?.() : undefined)
     const value = shareLink(origin, id)
     try {
       await navigator.clipboard.writeText(value)
@@ -177,7 +179,7 @@ onMounted(async () => {
     c.drawImage(mark, 64, 56, 48, 52)
     text('水迹 Waterprint', 127, 96, 36)
     text(
-      r.source === 'demo' ? '2026 · 示例报告' : '2026 · 趣智校园年度报告',
+      props.publicCard ? '2026 · 校园广场公开报告' : r.source === 'demo' ? '2026 · 示例报告' : '2026 · 趣智校园年度报告',
       1014,
       94,
       33,

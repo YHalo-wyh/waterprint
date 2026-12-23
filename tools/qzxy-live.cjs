@@ -28,6 +28,7 @@ async function run() {
       received: rows.length,
       ...skipped,
       selected: records.length,
+      withClockTime: records.filter((row) => !row.dateOnly).length,
       withDuration: records.filter((row) => !row.missingDuration).length,
       withLiters: records.filter((row) => row.liters != null).length,
       withLocation: records.filter((row) => row.location).length,

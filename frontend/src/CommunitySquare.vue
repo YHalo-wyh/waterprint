@@ -6,6 +6,8 @@ import Avatar from './Avatar.vue'
 import Icon from './Icon.vue'
 import CommunityBoard from './CommunityBoard.vue'
 import DanmakuRiver from './DanmakuRiver.vue'
+import ReportGallery from './ReportGallery.vue'
+import type { PublicStats } from './ranking'
 
 type Message = Pick<CommunityPost, 'id' | 'nickname' | 'avatarKey' | 'liked' | 'likes' | 'mine'> & {
   text: string
@@ -18,8 +20,8 @@ const emit = defineEmits<{ login: []; notice: [text: string]; withdrawn: [id: st
 const store = useWaterprintStore()
 const school = computed(() => (store.isLoggedIn && store.campus?.syncedAt ? store.campus.school : null))
 const nextYear = REPORT_YEAR + 1
-const tabs = ['新年期许', '公开报告', '热水榜'] as const
-const tab = ref<(typeof tabs)[number]>('新年期许')
+const tabs = ['公开报告', '新年期许', '热水榜'] as const
+const tab = ref<(typeof tabs)[number]>('公开报告')
 const scope = ref<'all' | 'mine' | 'review'>('all')
 const thread = ref<{ id: string; name: string }>()
 const sort = ref<'latest' | 'popular' | 'mine'>('latest')
@@ -43,7 +45,6 @@ function locate(id: string) {
   highlighted.value = id
   highlightTimer = window.setTimeout(() => (highlighted.value = ''), 1800)
 }
-const list = ref<HTMLElement>()
 const publicWall = computed(() => tab.value === '新年期许' && scope.value === 'all')
 const river = computed(() =>
   publicWall.value && !thread.value ? messages.value.filter((m) => !m.reportId && !m.flagged) : [],
@@ -64,7 +65,7 @@ let timer = 0
 
 function openThread(id?: string, name?: string) {
   scope.value = 'all'
-  thread.value = id ? { id, name: name || '水迹同学' } : undefined
+  thread.value = id ? { id, name: name || '同学' } : undefined
   tab.value = '新年期许'
 }
 function resetThread() {
@@ -73,10 +74,15 @@ function resetThread() {
 }
 watch(
   () => props.reportId,
-  () => openThread(),
+  () => {
+    thread.value = undefined
+    tab.value = '公开报告'
+    if (school.value) void refresh()
+  },
 )
 watch([school, () => store.profile.id], () => {
-  openThread()
+  thread.value = undefined
+  tab.value = '公开报告'
   draft.value = ''
   scope.value = 'all'
   sort.value = 'latest'
@@ -201,7 +207,8 @@ watch(
     messages.value = []
     posts.value = []
     loading.value = false
-    if (list.value) list.value.scrollTop = 0
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    if (tab.value === '热水榜' && school.value) void store.loadRankings()
     void refresh()
   },
   { immediate: true },
@@ -234,21 +241,24 @@ function send() {
     draft.value = ''
     await refresh()
     await nextTick()
-    if (list.value) list.value.scrollTop = 0
-    if (list.value) {
-      const own = messages.value.find((item) => item.mine && item.text === text)
-      if (own) locate(own.id)
-    }
+    const own = messages.value.find((item) => item.mine && item.text === text)
+    if (own) locate(own.id)
   })
 }
-function like(item: Message | CommunityPost, isPost = false) {
+function like(item: Message | CommunityPost | PublicStats, isPost = false) {
   void act(async () => {
     const url = '/community/' + (isPost ? '' : 'messages/') + item.id + '/like'
     const state = await store.request<{ likes: number; liked: boolean }>(url, {
       method: item.liked ? 'DELETE' : 'POST',
     })
     Object.assign(item, state)
-    if (isPost && sort.value === 'popular') await refresh()
+    if (isPost) {
+      // Leaderboard entries are computed copies. Keep the underlying report in sync.
+      for (const row of [...posts.value, ...store.rankings]) {
+        if (row.id === item.id) Object.assign(row, state)
+      }
+      if (tab.value === '公开报告' && sort.value === 'popular') posts.value.sort((a, b) => b.likes - a.likes)
+    }
   })
 }
 function confirmAction(id: string, action: '删除' | '撤回' | '举报' | '保留') {
@@ -276,252 +286,172 @@ function confirmAction(id: string, action: '删除' | '撤回' | '举报' | '保
 </script>
 
 <template>
-  <section id="community" class="scene plaza">
-    <div class="spread">
-      <div class="square-lead" data-stars="stream" data-brightness="0">
-        <div class="campus-heading">
-          <h2 tabindex="-1" id="square-heading">校园广场</h2>
-          <span v-if="school" class="campus-caption"><Icon name="map" />{{ school }}</span>
+  <section id="community" class="plaza" @keydown.esc="pending = ''">
+    <div class="square-head">
+      <div class="campus-heading">
+        <h2 tabindex="-1" id="square-heading">校园广场</h2>
+        <span v-if="school" class="campus-caption"><Icon name="map" />{{ school }}</span>
+      </div>
+      <slot />
+    </div>
+    <div v-if="!school" class="community-intro">
+      <img src="/art/pearl.webp" alt="" />
+      <h3>遇见同校的每一滴水</h3>
+      <p v-if="store.loading">正在读取学校信息…</p>
+      <p v-else-if="store.campus?.syncedAt">还没识别到学校，请重新同步后再来看看。</p>
+      <p v-else>同步学校后，来翻看同学的年度报告、送上新年祝福，看看校园热水榜。</p>
+      <button v-if="!store.isLoggedIn" class="primary" @click="emit('login')">登录查看本校广场</button>
+    </div>
+    <template v-else>
+      <nav class="nav-tabs" aria-label="校园广场选项">
+        <button v-for="t in tabs" :key="t" :aria-pressed="tab === t" @click="chooseTab(t)">{{ t }}</button>
+      </nav>
+      <CommunityBoard v-if="tab === '热水榜'" :busy="busy" @like="like($event, true)" />
+      <template v-else>
+        <div v-if="tab === '公开报告'" class="bar">
+          <button :aria-pressed="sort === 'latest'" @click="sort = 'latest'">最新</button>
+          <button :aria-pressed="sort === 'popular'" @click="sort = 'popular'">最多赞</button>
+          <button v-if="store.isLoggedIn" :aria-pressed="sort === 'mine'" @click="sort = 'mine'">
+            我发布的
+          </button>
+        </div>
+        <div v-else class="bar">
+          <button :aria-pressed="scope === 'all' && !thread" @click="openThread()">全校期许</button>
+          <button
+            v-if="thread || reportId"
+            class="thread"
+            :aria-pressed="scope === 'all' && !!thread"
+            @click="thread ? (scope = 'all') : resetThread()"
+          >
+            {{ thread ? thread.name + ' 的报告' : '当前报告' }}
+          </button>
+          <button v-if="store.isLoggedIn" :aria-pressed="scope === 'mine'" @click="scope = 'mine'">
+            我的发布
+          </button>
+          <button v-if="admin" :aria-pressed="scope === 'review'" @click="scope = 'review'">举报</button>
+          <button class="reload" aria-label="刷新留言" @click="refresh()"><Icon name="sync" /></button>
         </div>
         <DanmakuRiver
-          @locate="locate"
+          v-if="publicWall && !thread"
           :items="river"
           :active="active"
           :still="still"
-          :wall="!!school && publicWall && !thread"
+          wall
+          @locate="locate"
         />
-        <div class="row"><slot /></div>
-      </div>
-      <div v-if="!school" class="community-intro">
-        <p>写给 {{ nextYear }} 的一句话</p>
-        <h3>新的一年，你期待什么？</h3>
-        <p v-if="store.loading">正在读取学校信息…</p>
-        <p v-else-if="store.campus?.syncedAt">这次没能识别学校。重新同步后，就能和同校同学分享期许。</p>
-        <p v-else>同步账单后即可进入本校广场，写下新年期许，看看同学们的年度报告和热水榜。</p>
-        <button v-if="!store.isLoggedIn" class="outline" @click="emit('login')">登录查看本校广场</button>
-      </div>
-      <div v-else class="social">
-        <div class="nav-tabs" role="group" aria-label="校园广场">
-          <button v-for="t in tabs" :key="t" :aria-pressed="tab === t" @click="chooseTab(t)">{{ t }}</button>
-        </div>
-        <CommunityBoard v-if="tab === '热水榜'" />
-        <template v-else>
-          <div v-if="tab === '公开报告'" class="bar">
-            <button :aria-pressed="sort === 'latest'" @click="sort = 'latest'">最新</button>
-            <button :aria-pressed="sort === 'popular'" @click="sort = 'popular'">最多赞</button>
-            <button v-if="store.isLoggedIn" :aria-pressed="sort === 'mine'" @click="sort = 'mine'">
-              我发布的
+        <form v-if="publicWall" class="compose" @submit.prevent="send">
+          <small id="message-help">{{ store.customNickname || store.mobile }} · 本校可见</small>
+          <small>{{ draft.length }}/{{ limit }}</small>
+          <div>
+            <input
+              v-model="draft"
+              aria-describedby="message-help"
+              :maxlength="limit"
+              :disabled="busy"
+              :aria-label="thread ? '报告评论' : '新年期许'"
+              :placeholder="thread ? '给这份报告留句话…' : '新的一年，我希望…'"
+            />
+            <button class="primary" :disabled="busy || !draft.trim() || draft.length > limit" type="submit">
+              发送
             </button>
           </div>
-          <div v-else class="bar">
-            <button :aria-pressed="scope === 'all' && !thread" @click="openThread()">全校期许</button>
-            <button
-              v-if="thread || reportId"
-              class="thread"
-              :aria-pressed="scope === 'all' && !!thread"
-              @click="thread ? (scope = 'all') : resetThread()"
+        </form>
+        <div class="social-list" :aria-busy="loading">
+          <div v-if="error" class="blank" role="status">
+            <p>{{ error }}</p>
+            <button @click="refresh()">重新加载</button>
+          </div>
+          <template v-else-if="tab === '公开报告'">
+            <p v-if="!posts.length" class="blank">
+              {{ loading ? '加载中…' : '还没有公开报告，来分享本校第一份年度回顾吧。' }}
+            </p>
+            <ReportGallery
+              v-else
+              :posts="posts"
+              :busy="busy"
+              :confirming="pending"
+              @like="like($event, true)"
+              @comment="openThread"
+              @withdraw="confirmAction($event, '撤回')"
+              @cancel="pending = ''"
+            />
+          </template>
+          <div v-else class="messages">
+            <p v-if="!messages.length" class="blank">
+              {{
+                loading
+                  ? '加载中…'
+                  : scope === 'review'
+                    ? '暂无待处理的举报'
+                    : scope === 'mine'
+                      ? '还没有发布过期许或评论'
+                      : thread
+                        ? '给这份报告写下第一条评论吧。'
+                        : '写下你对 ' + nextYear + ' 年的第一份期许吧。'
+              }}
+            </p>
+            <article
+              v-for="m in messages"
+              :key="m.id"
+              :id="'msg-' + m.id"
+              tabindex="-1"
+              :class="{ highlighted: highlighted === m.id }"
             >
-              {{ thread ? thread.name + ' 的报告' : '当前报告' }}
-            </button>
-            <button v-if="store.isLoggedIn" :aria-pressed="scope === 'mine'" @click="scope = 'mine'">
-              我的发布
-            </button>
-            <button v-if="admin" :aria-pressed="scope === 'review'" @click="scope = 'review'">举报</button>
-            <button class="reload" aria-label="刷新留言" @click="refresh()"><Icon name="sync" /></button>
-          </div>
-          <div ref="list" class="social-list" :aria-busy="loading" @keydown.esc="pending = ''">
-            <div v-if="error" class="blank" role="status">
-              <p>{{ error }}</p>
-              <button @click="refresh()">重新加载</button>
-            </div>
-            <template v-else-if="tab === '公开报告'">
-              <p v-if="!posts.length" class="blank">{{ loading ? '加载中…' : '还没有公开的报告' }}</p>
-              <article v-for="p in posts" :key="p.id">
-                <Avatar :avatar-key="p.avatarKey" />
-                <div>
-                  <a :href="'/report/' + p.id"
-                    ><strong>{{ p.nickname }}</strong> · {{ p.summary.personality?.name }}
-                    <p>{{ p.year }} 年 · {{ p.summary.totalUsageCount }} 笔热水账单 ↗</p></a
+              <Avatar :avatar-key="m.avatarKey" />
+              <div>
+                <div class="byline">
+                  <strong>{{ m.nickname }}</strong
+                  ><time>{{ time.format(new Date(m.createdAt)) }}</time>
+                </div>
+                <p>{{ m.text }}</p>
+                <div class="actions">
+                  <button class="love" :aria-pressed="m.liked" :disabled="busy" @click="like(m)">
+                    <Icon name="heart" />赞 {{ m.likes }}
+                  </button>
+                  <a v-if="m.reportId && scope !== 'all'" :href="'/report/' + m.reportId">原报告</a>
+                  <button v-if="m.mine || admin" @click="confirmAction(m.id, '删除')">
+                    {{ pending === '删除' + m.id ? '确认删除' : '删除' }}
+                  </button>
+                  <button v-if="scope === 'review'" @click="confirmAction(m.id, '保留')">
+                    {{ pending === '保留' + m.id ? '确认保留' : '保留' }}
+                  </button>
+                  <button
+                    v-else-if="!m.mine && !admin"
+                    :disabled="m.flagged"
+                    @click="confirmAction(m.id, '举报')"
                   >
-                  <div class="actions">
-                    <button :aria-pressed="p.liked" :disabled="busy" @click="like(p, true)">
-                      <Icon name="heart" />赞 {{ p.likes }}
-                    </button>
-                    <button @click="openThread(p.id, p.nickname)">评论 {{ p.messages }}</button>
-                    <button v-if="p.mine" @click="confirmAction(p.id, '撤回')">
-                      {{ pending === '撤回' + p.id ? '确认撤回' : '撤回' }}
-                    </button>
-                    <button v-if="pending === '撤回' + p.id" @click="pending = ''">取消</button>
-                  </div>
+                    {{ m.flagged ? '已举报' : pending === '举报' + m.id ? '确认举报' : '举报' }}
+                  </button>
+                  <button v-if="pending.endsWith(m.id)" @click="pending = ''">取消</button>
                 </div>
-              </article>
-            </template>
-            <template v-else>
-              <p v-if="!messages.length" class="blank">
-                {{
-                  loading
-                    ? '加载中…'
-                    : scope === 'review'
-                      ? '暂无待处理的举报'
-                      : scope === 'mine'
-                        ? '还没有发布过期许或评论'
-                        : thread
-                          ? '给这份报告写下第一条评论吧。'
-                          : '写下你对 ' + nextYear + ' 年的第一份期许吧。'
-                }}
-              </p>
-              <article
-                v-for="m in messages"
-                :key="m.id"
-                :id="'msg-' + m.id"
-                tabindex="-1"
-                :class="{ highlighted: highlighted === m.id }"
-              >
-                <Avatar :avatar-key="m.avatarKey" />
-                <div>
-                  <div class="byline">
-                    <strong>{{ m.nickname }}</strong
-                    ><time>{{ time.format(new Date(m.createdAt)) }}</time>
-                  </div>
-                  <p>{{ m.text }}</p>
-                  <div class="actions">
-                    <button :aria-pressed="m.liked" :disabled="busy" @click="like(m)">
-                      <Icon name="heart" />赞 {{ m.likes }}
-                    </button>
-                    <a v-if="m.reportId && scope !== 'all'" :href="'/report/' + m.reportId">原报告</a>
-                    <button v-if="m.mine || admin" @click="confirmAction(m.id, '删除')">
-                      {{ pending === '删除' + m.id ? '确认删除' : '删除' }}
-                    </button>
-                    <button v-if="scope === 'review'" @click="confirmAction(m.id, '保留')">
-                      {{ pending === '保留' + m.id ? '确认保留' : '保留' }}
-                    </button>
-                    <button
-                      v-else-if="!m.mine && !admin"
-                      :disabled="m.flagged"
-                      @click="confirmAction(m.id, '举报')"
-                    >
-                      {{ m.flagged ? '已举报' : pending === '举报' + m.id ? '确认举报' : '举报' }}
-                    </button>
-                    <button v-if="pending.endsWith(m.id)" @click="pending = ''">取消</button>
-                  </div>
-                </div>
-              </article>
-            </template>
-            <button v-if="more && !error" class="full" :disabled="loading" @click="nextPage">加载更多</button>
+              </div>
+            </article>
           </div>
-          <form v-if="publicWall" class="compose" @submit.prevent="send">
-            <small id="message-help">{{ thread ? '本校可见' : '本校可见 · 留言将随机飘过广场' }}</small>
-            <small>{{ draft.length }}/{{ limit }}</small>
-            <div>
-              <input
-                v-model="draft"
-                aria-describedby="message-help"
-                :maxlength="limit"
-                :disabled="busy"
-                :aria-label="thread ? '报告评论' : '新年期许'"
-                :placeholder="thread ? '给这份报告留句话…' : '新的一年，我希望…'"
-              />
-              <button class="primary" :disabled="busy || !draft.trim() || draft.length > limit" type="submit">
-                发送
-              </button>
-            </div>
-          </form>
-        </template>
-      </div>
-    </div>
+          <button v-if="more && !error" class="load-more" :disabled="loading" @click="nextPage">
+            {{ loading ? '加载中…' : '加载更多' }}
+          </button>
+        </div>
+      </template>
+    </template>
   </section>
 </template>
 <style scoped>
-#square-heading:focus {
-  outline: none;
+:global(html:has(.plaza)) {
+  scroll-snap-type: none;
 }
-.square-lead .row:empty {
-  display: none;
+:global(.plaza-topbar::before) {
+  backdrop-filter: blur(16px);
 }
-
-.community-intro {
-  padding: clamp(16px, 4vw, 50px);
-  border-top: 1px solid var(--edge);
-  border-bottom: 1px solid var(--edge);
-  color: var(--muted);
-  line-height: 1.8;
+.plaza {
+  width: calc(100% - 2 * var(--gutter));
+  max-width: 1480px;
+  padding: clamp(108px, 13dvh, 138px) 0 56px;
+  margin: 0 auto;
+  overflow: visible;
 }
-.community-intro h3 {
-  color: var(--ink);
-  font: 650 clamp(21px, 2vw, 30px) / 1.5 var(--font-display);
-  margin: 8px 0;
-}
-.community-intro .outline {
-  margin-top: 20px;
-}
-.campus-heading {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-.campus-heading h2 {
-  font-size: clamp(36px, 3.9vw, 56px);
-  letter-spacing: 0;
-}
-.campus-caption {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  max-width: 100%;
-  border-radius: 16px;
-  color: var(--dark);
-  background: var(--mist);
-  padding: 5px 12px;
-  font-size: 14px;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.campus-caption .icon {
-  width: 16px;
-  height: 16px;
-}
-@media (max-width: 760px) {
-  .campus-heading {
-    justify-content: center;
-    gap: 6px 10px;
-  }
-  .campus-caption {
-    padding: 4px 9px;
-    font-size: 12px;
-  }
-  .community-intro {
-    font-size: 14px;
-  }
-  .community-intro .outline {
-    margin-top: 10px;
-  }
-}
-.plaza .spread {
-  width: min(87%, 1130px);
-  gap: clamp(28px, 6vw, 96px);
-  grid-template-columns: minmax(0, 1fr) minmax(360px, 1fr);
-}
-.square-lead,
-.social,
-.social-list,
-article > div {
-  min-width: 0;
-}
-.square-lead .row {
-  align-items: center;
-  margin-top: 18px;
-}
-.square-lead :deep(.replay) {
-  margin: 0 0 0 8px;
-}
-.social {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: clamp(374px, 68dvh, 668px);
-  text-align: left;
-}
+.square-head,
+.campus-heading,
+.campus-caption,
 .nav-tabs,
 .bar,
 .byline,
@@ -530,19 +460,73 @@ article > div {
 .compose > div {
   display: flex;
   align-items: center;
-  gap: 16px;
+}
+.square-head {
+  justify-content: space-between;
+  gap: 14px;
+}
+.campus-heading {
+  min-width: 0;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+#square-heading {
+  font-size: clamp(30px, 3vw, 46px);
+  letter-spacing: 0;
+}
+#square-heading:focus {
+  outline: none;
+}
+.campus-caption {
+  color: var(--muted);
+  gap: 5px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.campus-caption .icon {
+  width: 16px;
+}
+.community-intro,
+.blank {
+  text-align: center;
+  color: var(--muted);
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 14px;
+  min-height: 50dvh;
+}
+.community-intro {
+  max-width: 530px;
+  margin: 0 auto;
+  min-height: 65dvh;
+}
+.community-intro img {
+  width: 118px;
+}
+.community-intro h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(22px, 3vw, 30px);
+}
+.community-intro button {
+  margin-top: 8px;
 }
 .nav-tabs {
-  border-bottom: 1px solid var(--edge);
-  gap: clamp(12px, 2vw, 32px);
+  margin-top: 20px;
+  border-bottom: 1px solid var(--inkline);
+  gap: clamp(24px, 3vw, 50px);
 }
 .nav-tabs button {
   position: relative;
   font-size: clamp(17px, 1.5vw, 21px);
-  min-height: 54px;
+  min-height: 52px;
   color: var(--muted);
 }
-.nav-tabs [aria-pressed='true']:after {
+.nav-tabs [aria-pressed='true'] {
+  color: var(--blue);
+}
+.nav-tabs [aria-pressed='true']::after {
   content: '';
   position: absolute;
   inset: auto 0 -1px;
@@ -550,209 +534,177 @@ article > div {
   background: var(--blue);
   border-radius: 4px;
 }
-.social button[aria-pressed='true'],
-.actions a:hover,
-.social-list a:hover {
-  color: var(--blue);
-}
-.social button[aria-pressed='true'] .icon {
-  fill: var(--blue);
-}
-.bar button,
-.actions button,
-.actions a,
-.compose small,
-.byline time {
-  color: var(--muted);
-  font-size: 13px;
-}
 .bar {
-  gap: 13px;
-  min-height: 42px;
+  gap: 6px;
+  padding: 16px 0;
+  flex-wrap: wrap;
 }
-.bar .thread {
-  min-width: 0;
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.bar button {
+  font-size: 14px;
+  min-height: 36px;
+  border-radius: 20px;
+  padding: 0 16px;
+  color: var(--muted);
+}
+.bar button[aria-pressed='true'] {
+  background: var(--ice);
+  color: var(--dark);
 }
 .bar .reload {
   margin-left: auto;
-  min-width: 32px;
+  padding-inline: 8px;
+}
+.bar .thread {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 .social-list {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: var(--edge) transparent;
-  flex: 1;
-  border-block: 1px solid var(--inkline);
-  background: linear-gradient(120deg, var(--glass), transparent);
+  text-align: left;
 }
-.social-list article {
+.messages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+  gap: 14px;
+}
+.messages article {
   display: flex;
   gap: 12px;
-  padding: 14px 8px 6px 0;
+  padding: 18px 18px 10px;
+  border-radius: 20px;
+  background: var(--foam);
+  border: 1px solid var(--inkline);
   font-size: 15px;
   overflow-wrap: anywhere;
+  scroll-margin-top: 110px;
+  transition: background 0.28s;
 }
-article + article {
-  border-top: 1px solid var(--inkline);
+.messages article.highlighted {
+  background: var(--sky);
+  box-shadow: inset 0 0 0 2px var(--current);
 }
 article > div {
   flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 .byline {
-  gap: 7px;
+  justify-content: space-between;
+  gap: 10px;
 }
-.byline strong {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.byline strong,
+.messages article p,
+.compose input {
+  font-family: var(--font-user);
 }
-.byline time {
-  margin-left: auto;
+.byline time,
+.compose small {
   white-space: nowrap;
+  color: var(--muted);
   font-size: 12px;
 }
-.byline small {
-  color: var(--blue);
-  white-space: nowrap;
-}
-.social-list p {
-  margin-top: 3px;
-  line-height: 1.6;
+#message-help {
+  max-width: calc(100% - 60px);
+  white-space: normal;
   overflow-wrap: anywhere;
+}
+.messages article p {
+  margin: 6px 0 8px;
+  line-height: 1.7;
 }
 .actions {
   gap: 16px;
   flex-wrap: wrap;
+  margin-top: auto;
 }
-.actions button {
-  min-height: 34px;
+.actions button,
+.actions a {
   gap: 5px;
-}
-.social-list .blank {
-  height: 100%;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  margin: 0;
-  text-align: center;
+  min-height: 34px;
   color: var(--muted);
-  font-size: 15px;
-  padding: 10px;
+  font-size: 13px;
+}
+.plaza :deep(.love[aria-pressed='true']) {
+  color: #d53b65;
+}
+.plaza :deep(.love[aria-pressed='true'] .icon) {
+  fill: currentColor;
 }
 .compose {
-  margin: 0;
   flex-wrap: wrap;
+  gap: 6px;
   justify-content: space-between;
-  gap: 4px;
-}
-.social-list article {
-  transition: background 0.28s;
-  border-radius: 12px;
-  padding-inline: 8px;
-}
-.social-list article.highlighted {
-  background: var(--sky);
-  box-shadow: inset 3px 0 var(--current);
-}
-.compose {
-  margin-top: 12px;
-  gap: 8px;
-}
-.compose small {
-  font-size: 12px;
+  margin: 18px 0 24px;
 }
 .compose > div {
   width: 100%;
-  gap: 8px;
+  gap: 10px;
 }
 .compose input:not([type]) {
-  min-width: 0;
   margin: 0;
   flex: 1;
-  height: 46px;
-  border: 1px solid var(--edge);
-  background: var(--foam);
   border-radius: 24px;
-  padding: 0 16px;
-  font-size: 16px;
+  padding: 0 18px;
+  background: var(--white);
 }
-.compose .primary {
-  min-height: 46px;
+.load-more {
+  display: flex;
+  margin: 24px auto 0;
+  color: var(--blue);
+  min-width: 100px;
 }
 @media (max-width: 760px) {
   .plaza {
-    padding-block: max(66px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom));
+    width: calc(100% - 32px);
+    padding: 80px 0 32px;
   }
-  .plaza .spread {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    width: min(89%, 500px);
+  .campus-heading {
+    gap: 4px;
+    flex-direction: column;
+    align-items: flex-start;
   }
-  .square-lead h2 {
-    font-size: clamp(29px, 4.6dvh, 40px);
+  .campus-caption {
+    font-size: 12px;
   }
-  .square-lead .row {
-    margin-top: 0;
-  }
-  .square-lead :deep(.row button) {
-    font-size: 14px;
-    min-height: 40px;
-    padding-inline: 14px;
-  }
-  .plaza .spread:has(.social) {
-    height: max(420px, calc(100dvh - 66px - max(14px, env(safe-area-inset-bottom))));
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .social {
-    height: 100%;
+  .square-head :deep(button) {
+    min-height: 38px;
+    padding-inline: 13px;
+    font-size: 13px;
   }
   .nav-tabs {
+    margin-top: 10px;
     gap: 24px;
-    justify-content: center;
   }
   .nav-tabs button {
-    min-height: 42px;
     font-size: 16px;
+    min-height: 46px;
   }
   .bar {
-    min-height: 36px;
+    padding: 10px 0;
+    gap: 3px;
   }
   .bar button {
-    min-height: 36px;
+    font-size: 13px;
+    padding: 0 10px;
   }
-  .compose .primary {
-    min-height: 42px;
-    font-size: 14px;
-    padding-inline: 14px;
+  .messages article {
+    padding: 14px 12px 6px;
+    gap: 8px;
+    --avatar-size: 28px;
   }
-  .compose input:not([type]) {
-    height: 42px;
-  }
-  .social-list article {
-    padding: 9px 6px 3px;
-  }
-  .social-list {
-    --avatar-size: 27px;
+  .messages {
+    gap: 10px;
   }
   .compose {
-    margin-top: 7px;
-    gap: 5px;
+    margin: 10px 0 16px;
   }
-  .actions {
-    gap: 12px;
+  .compose .primary {
+    padding-inline: 16px;
+    min-height: 44px;
   }
-}
-@media (max-height: 645px) and (max-width: 760px) {
-  .plaza .spread {
-    gap: 6px;
-  }
-  .square-lead h2 {
-    font-size: 26px;
+  .compose input:not([type]) {
+    height: 44px;
   }
 }
 </style>
