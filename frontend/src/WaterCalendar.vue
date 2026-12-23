@@ -107,7 +107,7 @@ function key(event: KeyboardEvent) {
           class="tune"
           data-tune
           :aria-pressed="tune.playing.value"
-          :aria-label="tune.playing.value ? '停止水滴旋律' : '播放水滴版《我爱洗澡》片段'"
+          :aria-label="tune.playing.value ? '停止水滴旋律' : '播放水滴版《我爱洗澡》'"
           @click="perform"
         >
           <Icon :name="tune.playing.value ? 'pause' : 'music'" />
