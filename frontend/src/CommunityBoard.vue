@@ -301,12 +301,4 @@ const ranked = computed(() => leaders(store.rankings, metric.value))
     gap: 4px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .signed-note {
-    animation: none;
-  }
-  .signed svg {
-    transition: none;
-  }
-}
 </style>

@@ -2,6 +2,7 @@
 import { provide, computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import Icon from './Icon.vue'
 import { useDrops } from './drops'
+import { defaultReducedMotion } from './motion'
 import WaterScene from './WaterScene.vue'
 import StoryParticles from './StoryParticles.vue'
 import PriceEditor from './PriceEditor.vue'
@@ -116,7 +117,7 @@ const chapters = computed(() =>
       ),
 )
 const current = ref(0),
-  still = ref(matchMedia('(prefers-reduced-motion: reduce)').matches)
+  still = ref(defaultReducedMotion())
 const last = computed(() => chapters.value.length - 1)
 const communityOpen = ref(location.hash === '#community')
 const reportChapter = computed(() => chapters.value[current.value]?.[0] || 'hero')
@@ -357,17 +358,8 @@ function go(i: number, instant = false) {
   const target = document.getElementById(chapters.value[i]?.[0])
   if (!target) return
   target.scrollIntoView({ behavior: instant || still.value ? 'instant' : 'smooth' })
-  if (instant || still.value) scroll()
+  if (instant || still.value) current.value = i
   history.replaceState(null, '', '#' + target.id)
-}
-function scroll() {
-  if (communityOpen.value) return
-  let i = 0
-  chapters.value.forEach(([id], index) => {
-    const el = document.getElementById(id)
-    if (el && el.getBoundingClientRect().top <= innerHeight * 0.44) i = index
-  })
-  current.value = i
 }
 function keys(e: KeyboardEvent) {
   if (
@@ -682,8 +674,6 @@ onMounted(async () => {
   window.addEventListener('wheel', pauseReport, { passive: true })
   window.addEventListener('touchmove', pauseReport, { passive: true })
   window.addEventListener('hashchange', routeChanged)
-  window.addEventListener('scroll', scroll, { passive: true })
-  window.addEventListener('resize', scroll)
   window.addEventListener('keydown', keys)
   if (store.isLoggedIn) {
     await restorePersonal()
@@ -692,7 +682,6 @@ onMounted(async () => {
   const index = chapters.value.findIndex(([id]) => '#' + id === location.hash)
   openSyncLink()
   if (index >= 0 && !panel.value) go(index, true)
-  scroll()
   const id = location.pathname.match(/^\/report\/([\w-]+)$/)?.[1]
   if (id) {
     try {
@@ -710,8 +699,6 @@ onBeforeUnmount(() => {
   clearInterval(countdown)
   clearTimeout(timeout)
   window.removeEventListener('hashchange', routeChanged)
-  window.removeEventListener('scroll', scroll)
-  window.removeEventListener('resize', scroll)
   window.removeEventListener('keydown', keys)
 })
 </script>
@@ -726,7 +713,13 @@ onBeforeUnmount(() => {
     :class="['story', { still: still, away: communityOpen || current > 0 }]"
   >
     <LiquidLight :still="still || !!panel" :chapter="activeChapter" />
-    <StoryParticles v-if="!communityOpen" ref="particles" :chapters="chapters" :still="still || !!panel" />
+    <StoryParticles
+      v-if="!communityOpen"
+      ref="particles"
+      :chapters="chapters"
+      :still="still || !!panel"
+      @chapter="current = $event"
+    />
     <header class="topbar" :class="{ 'plaza-topbar': communityOpen }">
       <a
         class="brand"
@@ -804,7 +797,7 @@ onBeforeUnmount(() => {
         :devices="devices"
         @ledger="go(chapters.findIndex(([id]) => id === 'ledger'))"
         :active="activeChapter"
-        :still="still"
+        :still="still || !!panel"
         :published="!!activeId"
         @flow="setFlow"
         @price="open('price')"

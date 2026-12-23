@@ -90,6 +90,7 @@ onUnmounted(() => clearInterval(interval))
   </div>
   <button
     class="season-button"
+    :class="{ resting: !active }"
     @click="next"
     :style="{ '--accent': colors[turns] }"
     aria-label="点点水滴，切换四季"
@@ -179,6 +180,11 @@ onUnmounted(() => clearInterval(interval))
 }
 .dock img.faded {
   opacity: 0;
+}
+.resting .dock img,
+.resting .ripples::before,
+.resting .ripples::after {
+  animation-play-state: paused;
 }
 .ripples {
   position: absolute;

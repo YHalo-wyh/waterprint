@@ -439,8 +439,10 @@ function confirmAction(id: string, action: '删除' | '撤回' | '举报' | '保
 :global(html:has(.plaza)) {
   scroll-snap-type: none;
 }
-:global(.plaza-topbar::before) {
-  backdrop-filter: blur(16px);
+@media (min-width: 761px) and (pointer: fine) {
+  :global(.plaza-topbar::before) {
+    backdrop-filter: blur(16px);
+  }
 }
 .plaza {
   width: calc(100% - 2 * var(--gutter));

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { mobileViewport } from './motion'
 
 const props = defineProps<{ still: boolean; pulse: number }>()
 const water = ref<HTMLCanvasElement>()
@@ -70,7 +71,7 @@ function init() {
   }
   compile(
     gl.VERTEX_SHADER,
-    'attribute vec2 pos; varying vec2 uv; void main(){uv=vec2(pos.x,-pos.y)*.5+.5;gl_Position=vec4(pos,0.,1.);}',
+    'attribute vec2 pos; uniform float span; varying vec2 uv; void main(){uv=vec2(pos.x*span,-pos.y)*.5+.5;gl_Position=vec4(pos,0.,1.);}',
   )
   compile(gl.FRAGMENT_SHADER, shader)
   gl.linkProgram(program)
@@ -93,6 +94,7 @@ function init() {
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
   const seconds = gl.getUniformLocation(program, 'seconds')
   const pulse = gl.getUniformLocation(program, 'pulses')
+  const span = gl.getUniformLocation(program, 'span')
   paint = () => {
     gl.uniform1f(seconds, elapsed)
     gl.uniform4fv(
@@ -101,9 +103,14 @@ function init() {
     )
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
-  const resize = new ResizeObserver(() => {
-    node.width = Math.min(2400, Math.round(node.clientWidth * devicePixelRatio))
-    node.height = Math.min(700, Math.round(node.clientHeight * devicePixelRatio))
+  const resize = new ResizeObserver(([entry]) => {
+    const { width, height } = entry.contentRect
+    if (!width || !height) return
+    const scale = mobileViewport.matches ? Math.min(devicePixelRatio, 2) : devicePixelRatio
+    node.width = Math.min(2400, Math.round(width * scale))
+    node.height = Math.min(700, Math.round(height * scale))
+    // The mobile photo is 250% wide. Only shade its visible center on the narrower canvas.
+    gl.uniform1f(span, width / (img.clientWidth || width))
     gl.viewport(0, 0, node.width, node.height)
     paint?.()
   })
@@ -115,6 +122,7 @@ function init() {
     gl.deleteProgram(program)
     paint = undefined
   }
+  gl.uniform1f(span, 1)
   paint()
   ready.value = true
   schedule()

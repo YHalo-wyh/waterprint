@@ -82,7 +82,6 @@ img,svg{display:block;max-width:100%;user-select:none}
 @media(max-width:360px){.hero h1{font-size:37px}.intro-copy p{font-size:14px}.hero{--size:66vw}}
 .still *,.still *:before,.still *:after{animation:none!important;transition:none!important}
 .away .hero *{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
 .scene{display:grid;place-items:center;padding-block:max(104px,12dvh)}
 .spread{width:var(--measure);margin-inline:auto}
@@ -182,7 +181,6 @@ form input{display:block;margin-top:var(--space-xs);padding:0 var(--space-sm);he
  .sheet h2{font-size:21px}
  .poster canvas{height:auto;width:min(100%,36dvh)}
 }
-@media(prefers-reduced-motion:reduce){.number,.sheet-day,.pin{animation:none}}
 
 ::selection{background:var(--ice);color:var(--ink)}
 input{caret-color:var(--dark)}
@@ -360,6 +358,7 @@ form input,.close{background:var(--mist);border-color:var(--edge)}
  .intro-copy p{top:calc(15.3% + clamp(31px,10.2vw,56px));margin-top:var(--space-2xs)}
  .dew-scene{top:calc(66% - var(--size))}
  .ocean{width:250%}
+ canvas.ocean{width:100%;mask-image:radial-gradient(ellipse 87.5% 46% at 50% 43%,var(--ink) 15%,transparent 96%)}
  .start{top:73.5%;min-height:48px}
  .number{font-size:52px}
  .clock .dial{width:min(72vw,37dvh,340px)}

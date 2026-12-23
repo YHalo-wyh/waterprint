@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { points, shape, size, sparks, tone, type Shape } from './constellation'
+import { mobileViewport } from './motion'
 
 const props = defineProps<{
   shape?: number
@@ -75,6 +76,9 @@ function draw() {
   const b = arrangement(shape(split == null ? 'lock' : targets[props.shape ?? 0]), now)
   const cut = ((split ?? 0) * w) / 100
   const target = props.progress ?? 0
+  const step = mobileViewport.matches ? 2 : 1
+  const delta = (0.43 - Math.min(1, (props.depth ?? 0) / 2.8)) * 0.67
+  const tilt = 0.04 * Math.sin(phase)
   amount = props.moving ? amount + (target - amount) * 0.18 : target
   c.clearRect(0, 0, w, h)
   c.globalCompositeOperation = 'source-over'
@@ -84,22 +88,24 @@ function draw() {
     c.rect(side ? cut : 0, 0, side ? w - cut : cut, h)
     c.clip()
     const blend = split == null ? amount : side
-    for (let i = 0; i < size; i++) {
+    const burst = 0.8 * blend * (1 - blend)
+    for (let i = 0; i < size; i += step) {
       const p = points[i],
         j = i * 3
-      const burst = 0.8 * blend * (1 - blend)
       let x = a[j] + (b[j] - a[j]) * blend + burst * p.a
       let y = a[j + 1] + (b[j + 1] - a[j + 1]) * blend + burst * p.b
       const z = a[j + 2] + (b[j + 2] - a[j + 2]) * blend
       if (split != null && side && room) {
-        const level = Math.min(1, (props.depth ?? 0) / 2.8)
-        const delta = (0.43 - level) * 0.67
         if (i % 3 === 0) y += room * (delta + 0.03 * Math.sin(phase * 2 + x * 9))
         else y += room * delta * (0.5 - 0.5 * p.y)
       }
-      x += 0.04 * Math.sin(phase) * z
+      x += tilt * z
       const dx = w * 0.5 + 272 * x,
         dy = h * 0.5 + 272 * y
+      const radius = (8 + 3 * p.c + 3 * z) * (i % 34 === 0 ? 1.55 : 1) * (step === 2 ? 1.26 : 1)
+      // A pulse can move a spark up to 40px across the divider.
+      const margin = radius / 2 + (ripples.length ? 40 : 0)
+      if (split != null && (side ? dx + margin < cut : dx - margin > cut)) continue
       let shiftX = 0,
         shiftY = 0
       for (const wave of ripples) {
@@ -112,7 +118,6 @@ function draw() {
         shiftX += (vx / d) * push
         shiftY += (vy / d) * push
       }
-      const radius = (8 + 3 * p.c + 3 * z) * (i % 34 === 0 ? 1.55 : 1)
       c.globalAlpha = Math.max(0.17, Math.min(1, 0.64 + z * 0.38 + 0.16 * Math.sin(phase + i)))
       const index = side && split != null ? (i % 11 === 0 ? 2 : i % 3 === 0 ? 4 : 3) : tone(i, y, z, phase)
       const strength = 1 / Math.max(1, Math.sqrt(shiftX * shiftX + shiftY * shiftY) / 40)
@@ -142,29 +147,34 @@ function draw() {
   }
   c.globalAlpha = 1
 }
+let dirty = false
 function animate(time: number) {
-  if (time - last > 41) {
-    phase += Math.min(60, time - last) / 1000
+  frame = 0
+  if (document.hidden) return
+  if (dirty || time - last > 41) {
+    if (props.moving) phase += Math.min(60, time - last) / 1000
     last = time
     draw()
+    dirty = false
   }
-  frame = requestAnimationFrame(animate)
+  if (props.moving) frame = requestAnimationFrame(animate)
 }
 function update() {
-  cancelAnimationFrame(frame)
-  draw()
-  if (props.moving && !document.hidden) frame = requestAnimationFrame(animate)
+  dirty = true
+  if (!frame && !document.hidden) frame = requestAnimationFrame(animate)
 }
-watch(() => [props.shape, props.split, props.progress, props.depth], draw)
+watch(() => [props.shape, props.split, props.progress, props.depth], update)
 watch(() => props.moving, update)
 onMounted(() => {
   const node = canvas.value!
   context = node.getContext('2d')
   stars = sparks(node)
+  mobileViewport.addEventListener('change', update)
   document.addEventListener('visibilitychange', update)
   update()
 })
 onBeforeUnmount(() => {
+  mobileViewport.removeEventListener('change', update)
   document.removeEventListener('visibilitychange', update)
   cancelAnimationFrame(frame)
 })

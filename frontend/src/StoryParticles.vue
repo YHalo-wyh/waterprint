@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { points, shape, sparks, size, tone, type Shape } from './constellation'
+import { mobileViewport } from './motion'
 const props = defineProps<{ still: boolean; chapters: string[][] }>()
+const emit = defineEmits<{ chapter: [index: number] }>()
 const node = ref<HTMLCanvasElement>()
 let c: CanvasRenderingContext2D | null = null
 let sprites: HTMLCanvasElement[] = []
@@ -12,6 +14,10 @@ let frame = 0,
 type Anchor = { top: number; x: number; y: number; radius: number; alpha: number; coords: Float32Array }
 let anchors: Anchor[] = []
 let resize: ResizeObserver
+let mobile = mobileViewport.matches
+let chapter = -1
+let viewportHeight = 0
+let viewportWidth = 0
 let pointerX = 0,
   pointerY = 0,
   dragX = 0,
@@ -20,12 +26,17 @@ let splashes: number[] = []
 
 function measure() {
   if (!node.value) return
-  const width = innerWidth,
-    height = innerHeight
-  const dpr = Math.min(devicePixelRatio, 1.65)
-  node.value.width = width * dpr
-  node.value.height = height * dpr
-  c?.setTransform(dpr, 0, 0, dpr, 0, 0)
+  mobile = mobileViewport.matches
+  viewportWidth = innerWidth
+  viewportHeight = innerHeight
+  const dpr = Math.min(devicePixelRatio, mobile ? 1.5 : 1.65)
+  const width = Math.round(viewportWidth * dpr)
+  const height = Math.round(viewportHeight * dpr)
+  if (node.value.width !== width || node.value.height !== height) {
+    node.value.width = width
+    node.value.height = height
+    c?.setTransform(dpr, 0, 0, dpr, 0, 0)
+  }
   anchors = props.chapters.flatMap(([id]) => {
     const section = document.getElementById(id)
     if (!section) return []
@@ -43,18 +54,30 @@ function measure() {
       },
     ]
   })
+  followScroll()
+}
+// The chapter indicator and the particles share the same measured section positions.
+function followScroll() {
+  const marker = scrollY + viewportHeight * 0.44
+  let index = 0
+  while (anchors[index + 1] && anchors[index + 1].top <= marker) index++
+  if (index !== chapter) {
+    chapter = index
+    emit('chapter', index)
+  }
   requestDraw()
 }
 function draw() {
   if (!c || !anchors.length) return
-  const w = innerWidth,
-    h = innerHeight
+  const w = viewportWidth,
+    h = viewportHeight,
+    top = scrollY
   let n = 0
-  while (anchors[n + 1] && anchors[n + 1].top <= scrollY) n++
+  while (anchors[n + 1] && anchors[n + 1].top <= top) n++
   const start = anchors[n],
     end = anchors[n + 1] ?? start
   // Each point travels between the two chapter shapes, spreading out midway.
-  let fraction = Math.max(0, Math.min(1, (scrollY - start.top) / Math.max(1, end.top - start.top)))
+  let fraction = Math.max(0, Math.min(1, (top - start.top) / Math.max(1, end.top - start.top)))
   if (props.still) fraction = Math.round(fraction)
   const blend = fraction * fraction * (3 - 2 * fraction)
   const mix = (a: number, b: number) => a + (b - a) * blend
@@ -78,11 +101,15 @@ function draw() {
   const twist = t * 0.29 + Math.sin(t * 0.59) * 0.26 + burst * 1.4
   const sin = Math.sin(twist),
     cos = Math.cos(twist)
-  for (let i = 0; i < size; i++) {
+  // Keep the same subset throughout a morph. A larger spark preserves the drop's density.
+  const scatterEvery = mobile ? 116 : 67
+  const step = brightness < 0.002 ? scatterEvery : mobile ? 2 : 1
+  const sparkSize = Math.max(2, radius * (0.026 + 0.003 * hero)) * (mobile ? 1.26 : 1)
+  for (let i = 0; i < size; i += step) {
     const p = points[i],
       j = i * 3
-    const scattered = i % (w < 761 ? 115 : 67) === 0
-    if (!scattered && (brightness < 0.002 || (alpha < 0.18 && burst < 0.2 && i % 3))) continue
+    const scattered = i % scatterEvery === 0
+    if (!scattered && alpha < 0.18 && burst < 0.2 && i % 3) continue
     const x = mix(start.coords[j], end.coords[j])
     const y = mix(start.coords[j + 1], end.coords[j + 1])
     const z = mix(start.coords[j + 2], end.coords[j + 2])
@@ -110,9 +137,10 @@ function draw() {
       burst * p.a * h * 0.35
     const u = scattered ? (i * 323.17 + w * 0.025 * Math.sin(p.angle + t * 0.25) + w) % w : dx
     const v = scattered ? (i * i * 2.87 + h * 0.04 * Math.cos(p.angle + t * 0.29) + h) % h : dy
+    if (u < -24 || u > w + 24 || v < -24 || v > h + 24) continue
     const s = scattered
       ? 4 + (w < 761 ? 10 : 14) * (0.5 + p.a) ** 3
-      : Math.max(2, radius * (0.026 + 0.003 * hero)) * (1 + 0.6 * p.c + 0.39 * front) * (i % 53 === 0 ? 2 : 1)
+      : sparkSize * (1 + 0.6 * p.c + 0.39 * front) * (i % 53 === 0 ? 2 : 1)
     c.globalAlpha = scattered
       ? 0.1 + 0.1 * p.c
       : Math.min(1, brightness * (0.77 + front * 0.34 + 0.18 * Math.sin(t * 2 + p.angle)))
@@ -122,7 +150,8 @@ function draw() {
 function loop(now: number) {
   frame = 0
   if (document.hidden) return
-  if (needsDraw || now - previous > 32) {
+  const interval = needsDraw ? (mobile ? 15 : 0) : 32
+  if (props.still || now - previous >= interval) {
     if (!props.still) elapsed += Math.min(60, now - previous) / 1000
     previous = now
     draw()
@@ -154,16 +183,15 @@ onMounted(() => {
   sprites = sparks(surface)
   resize = new ResizeObserver(measure)
   resize.observe(document.querySelector('main')!)
-  window.addEventListener('scroll', requestDraw, { passive: true })
-  window.addEventListener('resize', measure)
+  resize.observe(surface)
+  window.addEventListener('scroll', followScroll, { passive: true })
   document.addEventListener('visibilitychange', requestDraw)
   measure()
 })
 onBeforeUnmount(() => {
   cancelAnimationFrame(frame)
   resize.disconnect()
-  window.removeEventListener('scroll', requestDraw)
-  window.removeEventListener('resize', measure)
+  window.removeEventListener('scroll', followScroll)
   document.removeEventListener('visibilitychange', requestDraw)
 })
 </script>

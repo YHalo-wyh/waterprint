@@ -101,7 +101,7 @@ function reset() {
           <path v-for="i in 8" :key="i" :d="'M0 ' + (14 + i * 3) + ' C94 -16 172 85 260 ' + (8 + i * 4)" />
         </svg>
         <span class="author"
-          ><Avatar :avatar-key="post.avatarKey" /><b>{{ post.nickname }}</b></span
+          ><Avatar :avatar-key="post.avatarKey" loading="lazy" decoding="async" /><b>{{ post.nickname }}</b></span
         >
         <span class="greeting">{{ wish }}</span>
       </button>
@@ -298,6 +298,9 @@ function reset() {
   pointer-events: none;
 }
 @media (max-width: 760px) {
+  .cover {
+    content-visibility: auto;
+  }
   .report-grid {
     grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
     gap: 12px;

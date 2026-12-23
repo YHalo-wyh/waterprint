@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch, nextTick } from 'vue'
 import { sparks } from './constellation'
+import { mobileViewport } from './motion'
 const props = defineProps<{ still: boolean; paused: boolean }>()
 const emit = defineEmits<{ burst: [] }>()
 const mobile = ref(innerWidth <= 760)
@@ -149,7 +150,8 @@ function celebrate() {
   timer = window.setTimeout(reset, props.still ? 3000 : 7100)
   const ctx = surface.getContext('2d')
   if (!ctx || props.still) return
-  const dpr = Math.min(devicePixelRatio, 2)
+  const handheld = mobileViewport.matches
+  const dpr = Math.min(devicePixelRatio, handheld ? 1.5 : 2)
   const w = surface.clientWidth,
     h = surface.clientHeight
   surface.width = w * dpr
@@ -204,9 +206,13 @@ function celebrate() {
     floor: h * (0.75 + 0.23 * ((i * 0.3927) % 1)),
   }))
   const startTime = performance.now()
+  let lastFrame = 0
   function paint(now: number) {
     const t = (now - startTime) / 1000
     if (!ctx || !celebrating.value) return
+    frame = requestAnimationFrame(paint)
+    if (handheld && now - lastFrame < 32) return
+    lastFrame = now
     ctx.clearRect(0, 0, w, h)
     const strength = Math.max(0, Math.min(1, (t - 0.38) / 1.4, (7 - t) / 1.1))
     if (strength) {
@@ -259,9 +265,8 @@ function celebrate() {
         d.vy * (arc + fly) +
         fly * fly * h * 0.85 +
         scale * Math.sin(x * 0.017 + t * 4)
-      ctx.drawImage(d.ink, x, y, d.r, d.r)
+      if (x > -d.r && x < w && y > -d.r && y < h) ctx.drawImage(d.ink, x, y, d.r, d.r)
     }
-    frame = requestAnimationFrame(paint)
   }
   frame = requestAnimationFrame(paint)
 }
