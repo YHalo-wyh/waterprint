@@ -105,7 +105,8 @@ onMounted(async () => {
     const qr = await QRCode.toCanvas(url, {
       errorCorrectionLevel: 'M',
       margin: 4,
-      scale: Math.max(1, Math.floor(192 / (modules + 8))),
+      // Keep whole modules and a four-module quiet zone even on small previews.
+      scale: Math.max(1, Math.floor(300 / (modules + 8))),
       color: { dark: '#062c5f', light: '#ffffff' },
     })
     await Promise.all([
@@ -191,7 +192,7 @@ onMounted(async () => {
       panel(x, 611, 2, 86, 1, '#e4f1fb')
       panel(x, 789, 2, 86, 1, '#e4f1fb')
     }
-    text('每月用水次数', 70, 1020, 36)
+    text('每月用水次数', 70, 994, 36)
     text(
       (months.filter((m) => m.count === peak.count).length === 1
         ? peak.month + ' 月最多 · '
@@ -199,7 +200,7 @@ onMounted(async () => {
         peak.count +
         ' 次',
       1008,
-      1020,
+      994,
       31,
       blue,
       550,
@@ -207,10 +208,10 @@ onMounted(async () => {
       'right',
     )
     months.forEach((m, i) => {
-      const h = Math.max(6, (120 * m.count) / Math.max(1, peak.count))
+      const h = Math.max(6, (104 * m.count) / Math.max(1, peak.count))
       const x = 104 + 79 * i
-      panel(x - 19, 1172 - h, 38, h, 19, m.count === peak.count ? blue : '#90cdf7')
-      text(String(m.month), x, 1216, 28, muted, 550, 70, 'center')
+      panel(x - 19, 1124 - h, 38, h, 19, m.count === peak.count ? blue : '#90cdf7')
+      text(String(m.month), x, 1164, 28, muted, 550, 70, 'center')
     })
     text(
       '单日最多  ·  ' +
@@ -221,17 +222,15 @@ onMounted(async () => {
         r.peakDay.count +
         ' 笔水迹',
       70,
-      1294,
+      1215,
       33,
       ink,
       550,
     )
-    panel(0, 1330, 1080, 206, 0, '#ffffff')
-    text('扫一扫开启你的年度用水报告', 66, 1428, 42, blue, 650, 735)
-    text('水汽会散，故事还长。', 68, 1491, 32, muted, 480)
-    c.imageSmoothingEnabled = false
-    const qrSize = Math.floor(192 / (modules + 8)) * (modules + 8) || 192
-    c.drawImage(qr, 916 - Math.floor(qrSize / 2), 1433 - Math.floor(qrSize / 2), qrSize, qrSize)
+    panel(0, 1236, 1080, 300, 0, '#ffffff')
+    text('扫一扫开启你的年度用水报告', 66, 1378, 42, blue, 650, 656)
+    text('水汽会散，故事还长。', 68, 1441, 32, muted, 480)
+    c.drawImage(qr, 890 - Math.floor(qr.width / 2), 1386 - Math.floor(qr.height / 2))
     node.toBlob((blob) => {
       if (!card.value) return
       if (blob) preview.value = URL.createObjectURL(blob)
@@ -326,6 +325,9 @@ onMounted(async () => {
   }
 }
 @media (max-width: 360px) {
+  .annual-card:not(:has(> p)) .preview {
+    width: min(100%, max(190px, (96dvh - 166px) * 1080 / 1536));
+  }
   .poster-actions button {
     font-size: 13px;
     min-height: 42px;

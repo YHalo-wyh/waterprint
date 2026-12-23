@@ -30,10 +30,7 @@ dialog.login-dialog {
 .login-fields .consent-check input:focus-visible{padding:0;outline-offset:2px}
 @media(max-width:375px){.login-fields .consent-check{font-size:12px}.login-fields .consent-check label{gap:4px}}
 @media(max-width:355px){.login-fields .consent-check{justify-content:center}.login-fields .consent-check label,.login-fields .consent-check button{min-height:29px}}
-.login-fields .verification,.login-fields .login-policy{font-size:13px;color:var(--muted);line-height:1.65;margin-top:12px}
-.login-fields .verification{text-align:center;min-height:21px}
-.login-fields .verification.has-hint{color:var(--dark)}
-.login-fields .login-policy{margin-top:3px;padding:10px 12px;background:var(--mist);border-radius:12px}
+.login-fields .verification{text-align:center;font-size:13px;color:var(--dark);line-height:1.65;margin-top:12px}
 .consent-dialog .sheet #panel-title{font-size:clamp(19px,5.4vw,26px);margin:0 0 12px;letter-spacing:-.032em}
 .consent-dialog .agreement .row{margin-top:10px}
 .profile-dialog, .directory-dialog {
@@ -167,9 +164,7 @@ dialog.login-dialog {
   .login-dialog .sheet h2{font-size:21px;margin-bottom:12px}
   .login-fields>label{margin-top:10px}
   .login-fields .sms-line{margin:4px 0 0}
-  .login-fields .login-policy,.login-fields .verification{margin-top:8px;font-size:12px}
-  .login-fields .login-policy{padding:6px 9px}
-  .login-fields .verification{margin-top:6px;line-height:1.45}
+  .login-fields .verification{margin-top:6px;font-size:12px;line-height:1.45}
 }
 
 .local-hint{font-size:12px;margin-top:6px;text-align:center;color:var(--muted)}

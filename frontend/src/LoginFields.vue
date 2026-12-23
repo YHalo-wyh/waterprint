@@ -65,9 +65,6 @@ const passwordMode = defineModel<boolean>('passwordMode', { required: true })
         《数据授权与隐私保护协议》
       </button>
     </div>
-    <p class="login-policy">
-      登录后恢复已有报告。首次生成或主动更新时，读取一次学校和 2026 年热水账单。报告默认仅自己可见。
-    </p>
     <button
       v-if="passwordMode"
       type="submit"
@@ -76,17 +73,8 @@ const passwordMode = defineModel<boolean>('passwordMode', { required: true })
     >
       {{ busy ? '登录中…' : '授权登录' }}
     </button>
-    <p class="verification" :class="{ 'has-hint': hint }" role="status">
-      {{
-        busy && !sending
-          ? '正在验证…'
-          : hint ||
-            (passwordMode
-              ? '水迹不保存密码。'
-              : consent
-                ? '填完 6 位验证码即可登录。'
-                : '同意后可获取验证码。新号码可能注册趣智校园账号。')
-      }}
+    <p v-if="hint || (busy && !sending && !passwordMode)" class="verification" role="status">
+      {{ busy && !sending ? '正在验证…' : hint }}
     </p>
   </form>
 </template>
