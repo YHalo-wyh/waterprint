@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { points, shape, size, sparks, tone, type Shape } from './constellation'
+
+const props = defineProps<{
+  shape?: number
+  split?: number
+  moving: boolean
+  progress?: number
+  depth?: number
+}>()
+const canvas = ref<HTMLCanvasElement>()
+const targets: Shape[] = ['room', 'bottle', 'bath']
+let context: CanvasRenderingContext2D | null = null
+let frame = 0,
+  last = 0,
+  phase = 0,
+  amount = 0
+let stars: HTMLCanvasElement[] = []
+const waves: { x: number; y: number; start: number }[] = []
+function pulse(event: PointerEvent) {
+  if (!props.moving || !canvas.value) return
+  const r = canvas.value.getBoundingClientRect()
+  waves.push({
+    x: ((event.clientX - r.left) * 800) / r.width,
+    y: ((event.clientY - r.top) * 660) / r.height,
+    start: performance.now(),
+  })
+  if (waves.length > 4) waves.shift()
+}
+defineExpose({ pulse })
+function draw() {
+  if (!context) return
+  const c = context,
+    w = 800,
+    h = 660
+  const now = performance.now()
+  while (waves.length && (!props.moving || now - waves[0].start > 1100)) waves.shift()
+  const ripples = waves.map((wave) => ({ ...wave, age: (now - wave.start) / 1100 }))
+  const split = props.split
+  const a = shape('drop')
+  const b = shape(split == null ? 'lock' : targets[props.shape ?? 0])
+  const cut = ((split ?? 0) * w) / 100
+  const target = props.progress ?? 0
+  amount = props.moving ? amount + (target - amount) * 0.18 : target
+  c.clearRect(0, 0, w, h)
+  c.globalCompositeOperation = 'source-over'
+  for (const side of split == null ? [1] : [0, 1]) {
+    c.save()
+    c.beginPath()
+    c.rect(side ? cut : 0, 0, side ? w - cut : cut, h)
+    c.clip()
+    const blend = split == null ? amount : side
+    for (let i = 0; i < size; i++) {
+      const p = points[i],
+        j = i * 3
+      const burst = 4 * blend * (1 - blend)
+      let x = a[j] + (b[j] - a[j]) * blend + burst * p.a
+      let y = a[j + 1] + (b[j + 1] - a[j + 1]) * blend + burst * p.b
+      const z = a[j + 2] + (b[j + 2] - a[j + 2]) * blend
+      if (split != null && side && props.shape === 0) {
+        const level = Math.min(1, (props.depth ?? 0) / 2.8)
+        const delta = (0.43 - level) * 0.67
+        if (i % 3 === 0) y += delta + 0.03 * Math.sin(phase * 2 + x * 9)
+        else y += delta * (0.5 - 0.5 * p.y)
+      }
+      x += 0.04 * Math.sin(phase) * z
+      let dx = w * 0.5 + 272 * x,
+        dy = h * 0.5 + 272 * y
+      for (const wave of ripples) {
+        const vx = dx - wave.x,
+          vy = dy - wave.y,
+          d = Math.sqrt(vx * vx + vy * vy) + 1
+        const t = wave.age - d / 1050
+        if (t < 0 || t > 0.65) continue
+        const push = Math.sin(t * 11) * Math.exp(-t * 5 - d / 310) * 164
+        dx += (vx / d) * push
+        dy += (vy / d) * push
+      }
+      const radius = (8 + 3 * p.c + 3 * z) * (i % 34 === 0 ? 1.55 : 1)
+      c.globalAlpha = Math.max(0.17, Math.min(1, 0.64 + z * 0.38 + 0.16 * Math.sin(phase + i)))
+      const index = side && split != null ? (i % 11 === 0 ? 2 : i % 3 === 0 ? 4 : 3) : tone(i, y, z, phase)
+      c.drawImage(stars[index], dx - radius / 2, dy - radius / 2, radius, radius)
+    }
+    c.restore()
+  }
+  c.globalAlpha = 0.65
+  for (let i = 0; i < 126; i++) {
+    const x = (i * 239.53) % w,
+      y = (i * i * 13.69 + Math.sin(i + phase) * 6 + h) % h
+    c.drawImage(stars[i % 7], x, y, 3 + (i % 8), 3 + (i % 8))
+  }
+  for (const wave of ripples) {
+    c.globalAlpha = (1 - wave.age) ** 3 * 0.6
+    c.beginPath()
+    c.arc(wave.x, wave.y, wave.age * 680, 0, Math.PI * 2)
+    c.lineWidth = 2
+    c.strokeStyle = '#18aaff'
+    c.stroke()
+  }
+  c.globalAlpha = 1
+}
+function animate(time: number) {
+  if (time - last > 41) {
+    phase += Math.min(60, time - last) / 1000
+    last = time
+    draw()
+  }
+  frame = requestAnimationFrame(animate)
+}
+function update() {
+  cancelAnimationFrame(frame)
+  draw()
+  if (props.moving && !document.hidden) frame = requestAnimationFrame(animate)
+}
+watch(() => [props.shape, props.split, props.progress, props.depth], draw)
+watch(() => props.moving, update)
+onMounted(() => {
+  const node = canvas.value!
+  context = node.getContext('2d')
+  stars = sparks(node)
+  document.addEventListener('visibilitychange', update)
+  update()
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', update)
+  cancelAnimationFrame(frame)
+})
+</script>
+
+<template>
+  <canvas ref="canvas" width="800" height="660" aria-hidden="true"></canvas>
+</template>

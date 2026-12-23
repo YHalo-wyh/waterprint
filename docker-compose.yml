@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: waterprint-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: waterprint
+      POSTGRES_PASSWORD: waterprint
+      POSTGRES_DB: waterprint
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - waterprint-postgres:/var/lib/postgresql/data
+
+volumes:
+  waterprint-postgres:

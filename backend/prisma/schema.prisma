@@ -1,0 +1,137 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Visibility {
+  PRIVATE
+  PUBLIC
+  LINK
+}
+
+model User {
+  id             String           @id @default(cuid())
+  phone          String           @unique
+  nickname       String           @default("水迹同学")
+  // Legacy column kept for existing databases. Never read or write a campus account name.
+  campusName     String?          @ignore
+  avatarKey      String?          @unique
+  avatar         Bytes?
+  messages       Message[]
+  messageLikes   MessageLike[]
+  flags          MessageFlag[]
+  signature      String?          @db.VarChar(60)
+  campusProjectId String?
+  campusSchool   String?
+  campusSyncedAt DateTime?
+  campusPrice    Float?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  reports        Report[]
+  usageRecords   UsageRecord[]
+  likes          ReportLike[]
+  challenges     LoginChallenge[]
+}
+
+model LoginChallenge {
+  id        String   @id @default(cuid())
+  phone     String
+  codeHash  String
+  expiresAt DateTime
+  attempts  Int      @default(0)
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@index([phone, createdAt])
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  userId      String?
+  nickname    String
+  year        Int
+  school      String?
+  visibility  Visibility   @default(PRIVATE)
+  summary     Json
+  source      String       @default("qzxy")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  publishedAt DateTime?
+  user        User?        @relation(fields: [userId], references: [id])
+  likes       ReportLike[]
+  messages    Message[]
+
+  @@index([school, visibility, publishedAt])
+  @@index([visibility, publishedAt])
+  @@index([userId, year])
+}
+
+model ReportLike {
+  reportId  String
+  userId    String
+  createdAt DateTime @default(now())
+  report    Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([reportId, userId])
+}
+
+model UsageRecord {
+  id              String   @id @default(cuid())
+  userId          String
+  externalId      String
+  usedAt          DateTime
+  durationMinutes Float    @default(0)
+  amount          Float    @default(0)
+  location        String?
+  device          String?
+  raw             Json
+  source          String   @default("qzxy")
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, externalId])
+  @@index([userId, usedAt])
+}
+
+model Message {
+  id        String        @id @default(cuid())
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reportId  String?
+  report    Report?       @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  school    String?
+  text      String        @db.VarChar(160)
+  // Read neither the old display preference nor its contents. Every wish is eligible.
+  danmaku   Boolean       @default(false) @ignore
+  createdAt DateTime      @default(now())
+  likes     MessageLike[]
+  flags     MessageFlag[]
+
+  @@index([school, reportId, createdAt, id])
+  @@index([reportId, createdAt, id])
+  @@index([userId, createdAt])
+}
+
+model MessageLike {
+  messageId String
+  userId    String
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}
+
+model MessageFlag {
+  messageId String
+  userId    String
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, userId])
+}

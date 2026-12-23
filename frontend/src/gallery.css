@@ -1,0 +1,138 @@
+/* Campus in a water drop */
+.lens,.lens-float,.campus-lens{display:block;width:100%;aspect-ratio:1;position:relative;pointer-events:none}
+.lens-float{animation:water-float 5.8s ease-in-out infinite}
+.campus-lens{height:auto;filter:drop-shadow(0 14px 22px var(--dust));user-select:none}
+.lens-float i{position:absolute;aspect-ratio:1;background:url('/art/pearl.webp') center/contain no-repeat;animation:bead-drift 5.2s ease-in-out infinite alternate}
+.lens-float i:nth-child(3n){animation-duration:3.4s}
+.glint{display:block;position:absolute;width:6.8%;aspect-ratio:1;left:27%;top:37%;background:var(--white);clip-path:polygon(50% 0,56% 40%,67% 33%,60% 44%,100% 50%,59% 55%,66% 65%,55% 60%,50% 100%,45% 60%,35% 65%,40% 55%,0 50%,40% 45%,34% 35%,44% 40%);animation:glint-turn 5.8s ease-in-out infinite}
+@keyframes glint-turn{0%,100%,68%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.35) rotate(25deg)}}
+@keyframes water-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5%)}}
+@keyframes bead-drift{from{transform:translate3d(-15%,15%,0)}to{transform:translate3d(16%,-54%,0)}}
+.mascot.holding{transition:none}
+.drop-reflection{position:absolute;width:58%;left:21%;height:10%;bottom:-4%;border-radius:50%;background:radial-gradient(closest-side,var(--dust),transparent);animation:drop-shadow 3.49s ease-in-out infinite}
+@keyframes drop-shadow{50%{transform:scale(.7);opacity:.46}}
+.hero .spray{top:76%}
+@media(max-width:760px){.hero .spray{top:66%}}
+.dew-scene{top:calc(70% - var(--size))}
+.hero{--size:min(40vw,55dvh,640px)}
+@media(min-width:761px) and (max-width:1000px){.hero{--size:min(47vw,55dvh)}.dew-scene{top:calc(72% - var(--size))}}
+@media(max-width:760px){.hero{--size:min(82vw,38dvh)}.dew-scene{top:calc(66% - var(--size))}}
+@media(max-width:760px) and (max-height:710px){.hero{--size:33dvh}.dew-scene{top:calc(64% - var(--size))}}
+@media(max-width:760px) and (max-height:545px){.hero{--size:29dvh}.dew-scene{top:34%}}
+
+/* Mobile sign-in and form controls */
+.topbar .account,.topbar .account span,.sms-line button,.sms-line label,.sms-line button span,.phone-line>span,.primary,.outline{line-height:1.25}
+.topbar .account{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-xs);padding-block:0;text-align:center}
+.topbar .account .icon{width:18px;height:18px;flex:none}
+.topbar .account span{white-space:nowrap}
+.login-fields .phone-line{gap:var(--space-sm);border:1px solid var(--inkline);background:var(--white);border-radius:14px;padding-inline:var(--space-md);height:52px}
+.login-fields .phone-line input{font-size:18px;width:auto;flex:1;min-width:0;height:100%;padding:0;line-height:normal}
+.login-fields .phone-line:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--mist)}
+.login-fields .phone-line>span{display:inline-flex;align-items:center;justify-content:center;padding-inline-end:var(--space-sm);border-right:1px solid var(--edge);font-weight:500;font-size:17px}
+.login-fields .sms-line,.campus-sync .sms-line{margin-top:var(--space-md);align-items:center}
+.login-fields .sms-line label,.campus-sync .sms-line label{display:inline-flex;align-items:center;min-height:44px;margin:0;padding:0}
+.sms-line button{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:124px;min-height:44px;padding:0 var(--space-md);border-radius:var(--pill);color:var(--dark);background:var(--sky);text-align:center}
+.sms-line button:disabled{background:var(--mist);color:var(--subtle)}
+.sms-line button:not(:disabled):hover{background:var(--ice)}
+.code-digits span{display:flex;align-items:center;justify-content:center;line-height:1;height:50px;padding:0 0 var(--space-3xs)}
+.code-digits:focus-within span.current:not(.filled):before{margin:0}
+@media(max-width:760px){
+ .topbar .account:has(.sign-in-label){padding-inline:var(--space-sm);gap:var(--space-2xs);font-size:14px;height:40px;min-height:40px}
+ .topbar .account .sign-in-label{display:inline-block}
+ .code-digits span{height:44px}
+ .sms-line button{min-width:112px}
+}
+@media(max-height:710px){
+ .login-fields .sms-line label{margin-top:0}
+}
+
+/* The twelve crests of the annual water print */
+.ripple-collection{width:min(100%,55dvh,474px);margin:0;justify-self:center;text-align:center}
+.ripple-print{position:relative;isolation:isolate;width:100%;aspect-ratio:1;border-radius:50%;background:var(--white);box-shadow:0 20px 55px var(--dust),0 0 0 8px var(--glass),0 0 0 9px var(--inkline)}
+.ripple-print canvas{display:block;width:100%;height:100%;border-radius:50%;touch-action:none;cursor:crosshair}
+.ripple-print canvas+canvas{position:absolute;inset:0;cursor:grab}
+.ripple-print canvas+canvas:active{cursor:grabbing}
+.ripple-collection figcaption{margin-top:var(--space-lg);font-size:14px;color:var(--muted)}
+.ripple-collection figcaption strong{display:block;font-size:18px;color:var(--dark);margin-bottom:var(--space-2xs)}
+.identity .text p{max-width:22em}
+.identity .text .outline{white-space:nowrap}
+.memory .tabs button{padding-inline:var(--space-sm);font-size:14px}
+.memory .tabs{gap:var(--space-2xs)}
+.memory .text p{min-height:3.7em}
+@media(max-width:400px){.memory .tabs button{padding-inline:var(--space-xs);font-size:13px}}
+@media(max-width:760px){
+ .ripple-collection{width:min(76vw,37dvh,350px)}
+ .ripple-collection figcaption{margin-inline:-6vw;font-size:13px;margin-top:var(--space-md)}
+ .identity .text p{margin-inline:auto}
+ .identity .spread{gap:var(--space-lg)}
+ .identity h2 br{display:block}
+}
+@media(max-width:760px) and (max-height:700px){
+ .ripple-collection{width:min(69vw,32dvh)}
+ .ripple-collection figcaption{margin-top:var(--space-sm);margin-inline:-12vw}
+ .identity h2{font-size:27px}
+ .identity .text p{font-size:14px}
+ .identity .row .primary,.identity .row .outline{font-size:14px;padding-inline:var(--space-sm)}
+}
+
+/* The receipt stays independent of the optional cost-to-volume illustration. */
+.bill-paper{display:block;justify-self:center;width:min(100%,52dvh,488px);height:auto;transform:rotate(3deg);filter:drop-shadow(0 15px 24px var(--dust))}
+.receipt .text>.tabs,.receipt .text>.row{margin-top:var(--space-lg)}
+.receipt .number small{letter-spacing:normal}
+.receipt .estimate-link{color:var(--dark);text-decoration:underline;text-underline-offset:5px}
+.receipt .trial{max-width:min(1120px,94vw);background:linear-gradient(115deg,var(--white),var(--sky));overflow:auto}
+.trial .close{z-index:2;top:var(--space-md);right:var(--space-md)}
+.trial .volume-scene{min-height:0;padding-block:var(--space-3xl)}
+.trial .spread{width:88%}
+.trial .liters{color:var(--blue);font-size:clamp(46px,5vw,72px)}
+.trial .volume-copy .trial-note{font-size:15px;line-height:1.7;margin-top:var(--space-lg);max-width:28em}
+@media(min-width:761px) and (max-width:1000px){
+ .receipt .text>.row{gap:var(--space-xs)}
+ .receipt .text .primary{padding-inline:var(--space-md)}
+ .receipt .text p{font-size:15px}
+}
+@media(max-width:760px){
+ .bill-paper{width:min(79vw,32dvh,350px);transform:rotate(2deg)}
+ .receipt .spread{gap:var(--space-sm)}
+ .receipt h2 br{display:none}
+ .receipt .text>.tabs,.receipt .text>.row,.receipt .text p,.receipt .text>.number{margin-top:var(--space-xs)}
+ .receipt .text p,.receipt .text button{font-size:14px}
+ .receipt .text .primary{min-height:44px;padding-inline:var(--space-sm)}
+ .trial .volume-scene{padding-block:var(--space-2xl) var(--space-lg)}
+ .trial .volume-copy .trial-note{font-size:14px;max-width:26em;margin:var(--space-sm) auto 0}
+ .trial .liters{font-size:clamp(36px,11vw,55px)}
+ .trial .comparison{width:min(85%,35dvh)}
+}
+@media(max-width:760px) and (max-height:710px){
+ .bill-paper{width:min(61vw,26dvh)}
+ .receipt .text .number{font-size:38px}
+ .receipt .text p{font-size:13px}
+ .receipt .text>.row{margin-top:var(--space-2xs)}
+}
+@media(max-width:370px){
+ .receipt .text button{font-size:13px}
+ .receipt .text .primary{padding-inline:var(--space-xs)}
+ .receipt .text .tabs button{padding-inline:var(--space-xs)}
+}
+.receipt .text>.row{column-gap:var(--space-sm);row-gap:var(--space-2xs)}
+.receipt .row .outline{padding-inline:var(--space-md)}
+.receipt .row .estimate-link{min-height:44px}
+@media(max-width:760px){
+ .receipt .text h2{font-size:clamp(26px,8.3vw,38px)}
+ .receipt .text .row:has(.outline) .estimate-link{flex-basis:100%}
+ .receipt .text .row .outline{min-height:44px}
+ .receipt .text .row{column-gap:var(--space-xs);row-gap:0}
+ .receipt:has(.estimate-link):has(.text .outline) .bill-paper{width:min(70vw,29dvh)}
+}
+@media(max-width:760px) and (max-height:710px){
+ .receipt .text h2{font-size:25px}
+ .receipt:has(.estimate-link):has(.text .outline) .bill-paper{width:min(62vw,22dvh)}
+ .receipt .text .row:has(.estimate-link){column-gap:6px}
+ .receipt .text .row:has(.estimate-link) button{font-size:13px}
+ .receipt .text .row:has(.estimate-link) .icon{display:none}
+ .receipt .text .row:has(.estimate-link) :is(.primary,.outline){padding-inline:8px}
+ .receipt .text .row:has(.outline) .estimate-link{flex-basis:auto}
+ .receipt .text p br{display:none}
+ .receipt .text>.number,.receipt .text>p,.receipt .text>.tabs{margin-top:4px}
+ .receipt .spread{gap:8px}
+}
