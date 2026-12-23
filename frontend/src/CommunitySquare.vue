@@ -279,8 +279,10 @@ function confirmAction(id: string, action: '删除' | '撤回' | '举报' | '保
   <section id="community" class="scene plaza">
     <div class="spread">
       <div class="square-lead" data-stars="stream" data-brightness="0">
-        <small v-if="school" class="campus-caption">校园广场 · 写给 {{ nextYear }}</small>
-        <h2 tabindex="-1" id="square-heading" :class="{ school: !!school }">{{ school || '校园广场' }}</h2>
+        <div class="campus-heading">
+          <h2 tabindex="-1" id="square-heading">校园广场</h2>
+          <span v-if="school" class="campus-caption"><Icon name="map" />{{ school }}</span>
+        </div>
         <DanmakuRiver
           @locate="locate"
           :items="river"
@@ -452,25 +454,41 @@ function confirmAction(id: string, action: '删除' | '撤回' | '举报' | '保
 .community-intro .outline {
   margin-top: 20px;
 }
-.campus-caption {
-  display: block;
-  font-size: 14px;
-  color: var(--muted);
-  letter-spacing: 0.12em;
-  margin-bottom: 8px;
+.campus-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
-.square-lead h2.school {
-  font-size: clamp(34px, 4.2vw, 65px);
+.campus-heading h2 {
+  font-size: clamp(36px, 3.9vw, 56px);
+  letter-spacing: 0;
+}
+.campus-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  border-radius: 16px;
+  color: var(--dark);
+  background: var(--mist);
+  padding: 5px 12px;
+  font-size: 14px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
-  text-wrap: balance;
+}
+.campus-caption .icon {
+  width: 16px;
+  height: 16px;
 }
 @media (max-width: 760px) {
-  .campus-caption {
-    font-size: 12px;
-    margin-bottom: 3px;
+  .campus-heading {
+    justify-content: center;
+    gap: 6px 10px;
   }
-  .square-lead h2.school {
-    font-size: clamp(23px, 4dvh, 36px);
+  .campus-caption {
+    padding: 4px 9px;
+    font-size: 12px;
   }
   .community-intro {
     font-size: 14px;
@@ -683,8 +701,8 @@ article > div {
   }
   .square-lead :deep(.row button) {
     font-size: 14px;
-    min-height: 36px;
-    padding-inline: 12px;
+    min-height: 40px;
+    padding-inline: 14px;
   }
   .plaza .spread:has(.social) {
     height: max(420px, calc(100dvh - 66px - max(14px, env(safe-area-inset-bottom))));

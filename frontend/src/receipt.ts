@@ -1,7 +1,7 @@
-import { averageYuan, formatYuan, type Receipt } from './report'
+import { averageYuan, formatYuan, type Receipt, type Report } from './report'
 
 // The same print is used on the page and in the downloaded image.
-export async function drawReceipt(canvas: HTMLCanvasElement, bill: Receipt) {
+export async function drawReceipt(canvas: HTMLCanvasElement, bill: Receipt, months?: Report['monthStats']) {
   const css = getComputedStyle(document.documentElement)
   const token = (key: string) => css.getPropertyValue('--' + key).trim()
   const drop = new Image(),
@@ -91,6 +91,27 @@ export async function drawReceipt(canvas: HTMLCanvasElement, bill: Receipt) {
   line('水迹 Waterprint', 205, 170, 41, 'blue', 600)
   line(String(bill.year), 941, 174, 59, 'blue', 500, 'right', 'number')
   if (drop.naturalWidth) c.drawImage(drop, 680, 200, 256, 256)
+  if (months) {
+    line('每月用水次数', 134, 291, 77, 'ink', 680, 'left', 'display')
+    rule(474)
+    const peak = Math.max(1, ...months.map((m) => m.count))
+    months.forEach(({ month, count }, i) => {
+      const x = 171 + i * 67
+      const height = Math.max(7, (count / peak) * 228)
+      const color = count === peak ? 'blue' : count ? 'track' : 'ice'
+      c.fillStyle = token(color)
+      c.beginPath()
+      c.roundRect(x - 20, 803 - height, 40, height, 20)
+      c.fill()
+      line(String(count), x, 780 - height, 32, count === peak ? 'blue' : 'muted', 600, 'center', 'number', 60)
+      line(String(month), x, 865, 34, 'muted', 500, 'center')
+    })
+    rule(934, true)
+    line('单月最多', 138, 1039, 42, 'ink')
+    line('全年 ' + bill.count + ' 笔', 942, 1039, 36, 'muted', 400, 'right')
+    line(peak + ' 次', 134, 1198, 134, 'blue', 550, 'left', 'number', 804)
+    return
+  }
   line('校园热水小票', 134, 291, 77, 'ink', 680, 'left', 'display')
   rule(474)
   const fields = [

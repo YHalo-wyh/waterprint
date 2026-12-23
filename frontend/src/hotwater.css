@@ -1,12 +1,12 @@
 /* 2026 趣智校园年度报告 */
-.hero h1{font-size:clamp(54px,min(7.3vw,10.8dvh),110px);line-height:1.13;letter-spacing:-.035em}
+.hero h1{font-size:clamp(54px,min(7.3vw,10.8dvh),110px);line-height:1.13;letter-spacing:0}
 .hero h1 .year{display:block;color:var(--blue);font:550 .42em/1.3 var(--font-number);letter-spacing:.14em;margin-bottom:.32em}
 .hero h1 .year:after{content:"";display:inline-block;width:1.8em;height:.55em;margin-left:.38em;background:url('/art/tide.svg') center/contain no-repeat}
 .hero .intro-copy p{font-size:clamp(16px,1.36vw,20px)}
 .hero .intro-copy p b{font-weight:600}
 .brand span{font-size:28px}
-.text h2,.tide-heading h2,.brand span{letter-spacing:-.02em}
-.text h2{line-height:1.22}
+.text h2,.tide-heading h2,.brand span{letter-spacing:0}
+.text h2{line-height:1.24}
 .password-line{display:flex;align-items:center;background:var(--white);border:1px solid var(--inkline);border-radius:14px;height:52px;margin-top:var(--space-xs);padding-left:var(--space-md)}
 .password-line:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--mist)}
 .password-line button{min-width:48px;color:var(--muted)}
@@ -20,6 +20,8 @@
 .duration-total+p{margin-top:var(--space-2xs)}
 .water-timer{width:min(100%,54dvh,448px);justify-self:center;text-align:center}
 .timer-face{position:relative;aspect-ratio:1;isolation:isolate;display:grid;place-items:center;border-radius:50%;background:radial-gradient(ellipse at 42% 28%,var(--white) 9%,var(--sky) 63%,var(--ice) 74%,var(--cloud) 80%);box-shadow:var(--shadow),inset 0 0 24px var(--white)}
+.timer-face .timer-hand{transform-origin:50% 50%;transition:rotate .23s ease-out}
+.timer-face circle[pathLength]{transition:stroke-dasharray .23s ease-out}
 .timer-face svg{width:100%;position:absolute;inset:0;z-index:-1;pointer-events:none}
 .timer-face circle,.timer-face g{transition:stroke-dasharray .35s var(--ease)}
 .timer-reading{display:grid;justify-items:center;font-size:clamp(14px,1.5vw,21px);color:var(--muted)}
@@ -46,6 +48,32 @@
 .farewell h2{font-size:clamp(48px,min(6.4vw,10dvh),95px);line-height:1.2;letter-spacing:0}
 .farewell .row{margin-top:var(--space-xl);justify-content:center}
 .farewell .replay{margin-top:var(--space-sm);color:var(--muted)}
+.story .scene.closing{padding-block:clamp(68px,10.6dvh,104px)}
+@media(max-width:760px){
+ .farewell h2{font-size:clamp(38px,min(11.8vw,7.5dvh),64px)}
+}
+@media(max-height:700px){
+ .closing-year{margin-block:10px 6px;font-size:17px}
+ .farewell .row{margin-top:14px}
+ .farewell .replay{margin-top:4px}
+}
+@media(max-width:514px) and (max-height:535px){
+ .farewell{column-gap:14px;grid-template-columns:auto auto;align-items:center}
+ .farewell .season-button,.farewell .closing-year,.farewell h2{grid-column:1 / -1}
+ .farewell .row{justify-self:end}
+ .farewell .replay{justify-self:start;margin-top:10px}
+}
+@media(min-width:515px) and (max-height:590px){
+ .farewell{grid-template-columns:auto auto auto;column-gap:14px;align-items:center}
+ .farewell .season-button{grid-area:1 / 1 / 4 / 2;margin-right:clamp(6px,5vw,72px)}
+ .farewell .dock{width:min(26dvh,112px)}
+ .farewell .closing-year,.farewell h2{grid-column:2 / 4;margin:0}
+ .farewell h2{font-size:min(10vw,12dvh,56px)}
+ .farewell .row,.farewell .replay{margin-top:6px}
+ .farewell .row{justify-self:end}
+ .farewell .replay{justify-self:start}
+ .farewell .row button{padding-inline:16px;min-height:44px;font-size:14px}
+}
 @media(max-width:365px){.farewell .row button{padding-inline:var(--space-sm);font-size:14px}}
 @media(min-width:761px) and (max-width:1050px){
  .hero h1{font-size:min(7.8vw,11dvh)}
@@ -54,7 +82,7 @@
 }
 @media(max-width:760px){
  .hero{--headline:min(10.4vw,5.55dvh,56px);--title-y:max(68px,11.3dvh)}
- .hero h1{top:var(--title-y);font-size:var(--headline);letter-spacing:-.035em}
+ .hero h1{top:var(--title-y);font-size:var(--headline);letter-spacing:0}
  .hero h1 .year{font-size:.49em;margin-bottom:.21em}
  .hero h1 .year:after{display:none}
  .hero .intro-copy p{font-size:15px;top:calc(var(--title-y) + 2.03 * var(--headline));margin-top:3px}
@@ -74,7 +102,6 @@
  .empty-board{min-height:min(26dvh,205px)}
  .empty-board svg{width:min(40vw,16dvh)}
  .plaza .replay,.rank-note{margin-top:var(--space-2xs);font-size:14px}
- .farewell h2{font-size:clamp(38px,min(11.8vw,7.5dvh),64px)}
 }
 @media(max-width:760px) and (max-height:710px){
  .hero .intro-copy p{font-size:14px}
@@ -99,7 +126,7 @@
 .campus-beacon i{display:grid;place-items:center;border-radius:50%;width:29px;aspect-ratio:1;background:var(--white);color:var(--blue);font:600 13px var(--font-number);border:2px solid var(--blue);box-shadow:var(--cast)}
 .campus-beacon[aria-pressed=true] i,.campus-beacon:hover i{color:var(--white);background:var(--blue);border-color:var(--white)}
 .campus-beacon[aria-pressed=true]:before{content:"";position:absolute;inset:0;border:2px solid var(--current);border-radius:50%;animation:beacon-ring 2.4s ease-out infinite}
-@keyframes beacon-ring{from{transform:scale(.6);opacity:1}to{transform:scale(1.62);opacity:0}}
+@keyframes beacon-ring{from{transform:scale(.72);opacity:.7}to{transform:scale(1.16);opacity:0}}
 @media(max-width:760px),(max-height:650px){
 .island .pin{top:0;left:50%;translate:-50% -16%;transform:none;max-width:95%;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis}
 .island .pin:after{display:none}

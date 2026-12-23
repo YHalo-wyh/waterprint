@@ -19,20 +19,9 @@ defineProps<{ avatarKey?: string | null }>()
   object-fit: cover;
   background: var(--sky);
 }
-.account {
-  --avatar-size: 28px;
-}
-.account:has(.water-avatar) {
-  padding-left: 8px;
-}
 .rank-user {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-@media (max-width: 760px) {
-  .account:has(.water-avatar) {
-    padding: 0;
-  }
 }
 </style>

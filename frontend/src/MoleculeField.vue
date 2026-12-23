@@ -134,11 +134,11 @@ function divide(m: Molecule, event: MouseEvent) {
           [
             {
               transform:
-                'translate(' + ((m.x - c.x) * w) / 100 + 'px,' + ((m.y - c.y) * h) / 100 + 'px) scale(.32)',
+                'translate(' + ((m.x - c.x) * w) / 100 + 'px,' + ((m.y - c.y) * h) / 100 + 'px) scale(.81)',
             },
             { transform: 'translate(0) scale(1)' },
           ],
-          { duration: 520, easing: 'cubic-bezier(.18,1.5,.38,1)' },
+          { duration: 560, easing: 'cubic-bezier(.22,.72,.26,1)' },
         ),
       )
     })
@@ -164,7 +164,7 @@ function celebrate() {
   pen.textAlign = 'center'
   pen.fillText('2026', 230, 133, 444)
   const pixels = pen.getImageData(0, 0, 460, 160).data
-  const scale = Math.min((w * 0.9) / 460, (h * 0.55) / 160, 1.85)
+  const scale = Math.min((w * 0.85) / 460, (h * 0.38) / 160, 1.4)
   const dots: {
     x: number
     y: number
@@ -220,7 +220,7 @@ function celebrate() {
         const x = drop.x - 78 * f
         const y = drop.floor * f * (0.48 + 0.52 * f)
         ctx.lineWidth = 0.65 + drop.depth * 1.5
-        ctx.globalAlpha = strength * drop.depth * 0.86
+        ctx.globalAlpha = strength * drop.depth * 0.55
         ctx.beginPath()
         if (age < 0.73) {
           const tail = 11 + 28 * drop.depth
@@ -366,13 +366,17 @@ function celebrate() {
 }
 .molecules button:is(:hover, :focus-visible) i {
   opacity: 1;
-  scale: 1.23;
-  rotate: calc(var(--turn) + 28deg);
+  scale: calc(var(--size-factor) * 1.05);
+  rotate: calc(var(--turn) + 14deg);
 }
 .shower-surprise {
   position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, var(--white) 7%, var(--paper) 50%, var(--sky));
+  left: var(--cx);
+  top: 12%;
+  translate: -50% 0;
+  width: min(50vw, 800px);
+  height: 75%;
+  background: radial-gradient(ellipse at center, var(--white), transparent 70%);
   animation: rain 7.08s ease both;
   display: grid;
   place-items: center;
@@ -385,18 +389,31 @@ function celebrate() {
 }
 .shower-surprise p {
   position: absolute;
-  top: 63%;
+  top: 68%;
   text-shadow:
     0 0 12px white,
     0 0 5px white,
     0 0 8px white;
-  font: 680 clamp(21px, 3.4vw, 46px) / 1.4 var(--font-display);
+  font: 680 clamp(18px, 2.3vw, 32px) / 1.4 var(--font-display);
   animation: rain 6.14s 0.54s ease both;
   color: var(--dark);
 }
 .shower-surprise strong {
-  font: 700 min(30vw, 32dvh) / 1 var(--font-number);
+  font: 700 min(15vw, 16dvh) / 1 var(--font-number);
   color: var(--blue);
+}
+@media (max-width: 760px) {
+  .shower-surprise {
+    top: 31%;
+    width: 100%;
+    height: 38%;
+  }
+}
+@media (max-width: 760px) and (max-height: 710px) {
+  .shower-surprise {
+    top: 34%;
+    height: 30%;
+  }
 }
 @keyframes rain {
   0%,

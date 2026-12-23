@@ -34,7 +34,7 @@ const props = defineProps<{
   still: boolean
   published: boolean
 }>()
-const emit = defineEmits<{ poster: []; ledger: []; price: []; flow: [value: number] }>()
+const emit = defineEmits<{ ledger: []; price: []; flow: [value: number] }>()
 const r = props.report // App keys the chapter tree by report version.
 const metric = ref(0)
 const amountCount = r.amountCount ?? r.totalUsageCount
@@ -150,7 +150,7 @@ function dial(e: PointerEvent) {
         </div>
         <button v-if="!bill && adjustable" class="outline" @click="emit('price')">估算不准？调整水价</button>
       </div>
-      <WaterCalendar :report="r" :records="records" />
+      <WaterCalendar :report="r" :records="records" :still="still" />
     </div>
   </section>
 
@@ -158,6 +158,8 @@ function dial(e: PointerEvent) {
   <BillReceipt
     v-if="bill"
     :bill="bill"
+    :months="r.monthStats"
+    :active="active === 'receipt'"
     :has-water="!!water"
     :adjustable="adjustable"
     @price="emit('price')"
@@ -362,10 +364,7 @@ function dial(e: PointerEvent) {
         </p>
         <div class="row">
           <button v-if="!revealed" class="primary" @click="revealed = true">直接揭晓</button>
-          <template v-else>
-            <button class="primary" @click="emit('poster')"><Icon name="download" />生成年度海报</button>
-            <button class="outline" @click="revealed = false">重新擦雾</button>
-          </template>
+          <button v-else class="outline" @click="revealed = false">重新擦雾</button>
         </div>
       </div>
       <FogCard :months="r.monthStats" :revealed="revealed" @reveal="revealed = true" />

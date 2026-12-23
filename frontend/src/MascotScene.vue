@@ -1,12 +1,30 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { waterBuddy, portraits } from './buddy'
 import type { Report } from './report'
-import Icon from './Icon.vue'
-const props = defineProps<{ report: Report; active: boolean }>()
-defineEmits<{ poster: [] }>()
+const props = defineProps<{ report: Report; active: boolean; still: boolean }>()
 const current = waterBuddy(props.report)
-const taps = ref(0)
+const orbiting = ref(false)
+const greetings = ref<number[]>([])
+let serial = 0
+
+function greet() {
+  if (!props.active || props.still || greetings.value.length >= 12) return
+  orbiting.value = true
+  greetings.value.push(++serial)
+}
+function finish(id: number) {
+  greetings.value = greetings.value.filter((key) => key !== id)
+}
+watch(
+  () => props.active && !props.still,
+  (running) => {
+    if (!running) {
+      greetings.value = []
+      orbiting.value = false
+    }
+  },
+)
 </script>
 <template>
   <section id="mascot" class="scene buddies" :style="{ '--pigment': current.color, '--wash': current.light }">
@@ -16,9 +34,6 @@ const taps = ref(0)
         <h2>{{ current.name }}</h2>
         <p class="quote">{{ current.line }}</p>
         <p class="match">{{ current.reason }}</p>
-        <div class="row">
-          <button class="primary" @click="$emit('poster')"><Icon name="download" />保存人格卡</button>
-        </div>
       </div>
       <figure :class="{ rest: !active }">
         <div class="pond">
@@ -27,7 +42,7 @@ const taps = ref(0)
             data-stars="orbit"
             data-brightness="0"
             :aria-label="'和' + current.name + '打招呼'"
-            @click="taps++"
+            @click="greet"
           >
             <svg viewBox="0 0 300 300" aria-hidden="true">
               <circle
@@ -68,8 +83,26 @@ const taps = ref(0)
                 opacity=".4"
               />
             </svg>
-            <i v-if="taps" :key="taps" class="hello" aria-hidden="true">✦</i
-            ><img :src="portraits[current.index]" :alt="current.name" />
+            <img :src="portraits[current.index]" :alt="current.name" />
+            <svg class="sparkles" viewBox="0 0 300 300" aria-hidden="true">
+              <g v-if="orbiting" class="companion">
+                <path d="M150 2Q151 9 157 10Q151 11 150 18Q149 11 143 10Q149 9 150 2" />
+                <circle cx="134" cy="11" r="2.4" opacity=".68" />
+                <circle cx="123" cy="13" r="1.4" opacity=".4" />
+              </g>
+              <g
+                v-for="id in greetings"
+                :key="id"
+                :transform="'rotate(' + ((id * 137.5 - 113) % 360) + ' 150 150)'"
+              >
+                <g class="hello" @animationend="finish(id)">
+                  <path d="M150 6Q151 16 160 17Q151 18 150 28Q149 18 140 17Q149 16 150 6" />
+                  <circle cx="126" cy="23" r="3.2" />
+                  <circle cx="109" cy="21" r="2" />
+                  <circle cx="91" cy="37" r="1.3" />
+                </g>
+              </g>
+            </svg>
           </button>
         </div>
       </figure>
@@ -128,27 +161,44 @@ figure {
   width: 100%;
   height: 100%;
 }
-.hello {
-  position: absolute;
-  left: 76%;
-  top: 21%;
-  font-size: clamp(18px, 3vw, 40px);
-  color: var(--pigment);
-  animation: greet 0.85s ease-out forwards;
-  font-style: normal;
+.sparkles {
+  fill: var(--pigment);
   pointer-events: none;
 }
-@keyframes greet {
+.companion,
+.hello {
+  transform-origin: 150px 150px;
+}
+.companion {
+  animation:
+    orbit 14s linear infinite,
+    light 0.45s ease-out both;
+}
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes light {
   from {
     opacity: 0;
-    transform: scale(0.5);
   }
-  25% {
-    opacity: 1;
-  }
-  to {
+}
+.hello {
+  animation: greet 1.8s cubic-bezier(0.24, 0.58, 0.48, 1) both;
+}
+@keyframes greet {
+  0% {
     opacity: 0;
-    transform: translate(18px, -54px) scale(1.3) rotate(90deg);
+    transform: rotate(0);
+  }
+  16%,
+  54% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(115deg);
   }
 }
 .friend img {
@@ -156,24 +206,15 @@ figure {
   aspect-ratio: 1;
   position: relative;
   filter: drop-shadow(0 14px 9px var(--inkline));
-  animation:
-    arrive 0.5s var(--ease) both,
-    bob 4s ease-in-out 0.5s infinite;
+  animation: bob 4.6s ease-in-out infinite;
+  transition: filter 0.35s ease;
+}
+.friend:focus-visible img,
+.friend:active img {
+  filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--pigment) 30%, transparent));
 }
 .rest .friend img {
   animation-play-state: paused;
-}
-@keyframes arrive {
-  from {
-    opacity: 0;
-    transform: translateY(10%) scale(0.72) rotate(-12deg);
-  }
-  70% {
-    transform: scale(1.045) rotate(4deg);
-  }
-  to {
-    transform: none;
-  }
 }
 @keyframes bob {
   0%,
@@ -181,7 +222,8 @@ figure {
     translate: 0 0;
   }
   50% {
-    translate: 0 -1.5%;
+    translate: 0 -1.8%;
+    rotate: 1.5deg;
   }
 }
 @media (max-width: 760px) {
@@ -225,9 +267,6 @@ figure {
   }
   .friend {
     width: 26dvh;
-  }
-  .buddies .row {
-    margin-top: 6px;
   }
 }
 </style>

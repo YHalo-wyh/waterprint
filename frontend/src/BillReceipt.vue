@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { averageYuan, formatYuan, referenceVolume, type Receipt } from './report'
-import { drawReceipt, receiptImage } from './receipt'
+import { computed, shallowRef, ref } from 'vue'
+import { averageYuan, formatYuan, referenceVolume, type Receipt, type Report } from './report'
+import { receiptImage } from './receipt'
+import ReceiptPaper from './ReceiptPaper.vue'
 import Icon from './Icon.vue'
 import RankNote from './RankNote.vue'
 import type { UsageRecord } from './stores/waterprint'
@@ -10,6 +11,8 @@ import VolumeScene from './VolumeScene.vue'
 const emit = defineEmits<{ ledger: []; price: [] }>()
 const { bill, hasWater, records, still } = defineProps<{
   bill: Receipt
+  months: Report['monthStats']
+  active: boolean
   hasWater: boolean
   adjustable: boolean
   records?: UsageRecord[]
@@ -22,25 +25,16 @@ function compare() {
   comparing.value = true
   trial.value?.showModal()
 }
-const paper = ref<HTMLCanvasElement>()
+const paper = shallowRef<HTMLCanvasElement>()
 const selected = ref(0)
-const ready = ref(false)
 const error = ref('')
 const totals = [
   ['合计', formatYuan(bill.amount), bill.months + ' 个月里，留下了 ' + bill.count + ' 笔账单。'],
   ['每笔平均', averageYuan(bill.amount, bill.count), '按 ' + bill.count + ' 笔热水账单计算。'],
   ['日均花费', averageYuan(bill.amount, bill.days), '只算使用热水的 ' + bill.days + ' 天。'],
 ]
-onMounted(async () => {
-  try {
-    await drawReceipt(paper.value!, bill)
-    ready.value = true
-  } catch {
-    error.value = '小票图片生成失败，仍可切换查看金额。'
-  }
-})
 function download() {
-  if (!paper.value || !ready.value) return
+  if (!paper.value) return
   const link = document.createElement('a')
   link.download = 'waterprint-' + bill.year + '-receipt.png'
   link.href = receiptImage(paper.value)
@@ -71,15 +65,15 @@ function download() {
           </button>
         </div>
         <div class="row">
-          <button class="primary" :disabled="!ready" @click="download">
+          <button class="primary" :disabled="!paper" @click="download">
             <Icon name="download" />保存小票
           </button>
           <button v-if="records?.length === bill.count" class="outline" @click="emit('ledger')">
             全年明细<Icon name="down" />
           </button>
-          <button
-            v-if="adjustable" class="estimate-link" @click="emit('price')"
-          >{{hasWater ? '估算不准？调整水价' : '按水价估算用水量'}}</button>
+          <button v-if="adjustable" class="estimate-link" @click="emit('price')">
+            {{ hasWater ? '估算不准？调整水价' : '按水价估算用水量' }}
+          </button>
           <button
             v-else-if="!hasWater && bill.source === 'qzxy' && bill.amount > 0"
             class="estimate-link"
@@ -90,29 +84,14 @@ function download() {
         </div>
         <p v-if="error" role="status">{{ error }}</p>
       </div>
-      <canvas
-        ref="paper"
-        class="bill-paper"
-        data-stars="stream"
-        data-brightness="0"
-        width="1080"
-        height="1440"
-        role="img"
-        :aria-label="
-          bill.year +
-          ' 年，' +
-          bill.months +
-          ' 个月有记录，' +
-          bill.days +
-          ' 个用水日，' +
-          bill.count +
-          ' 笔账单，合计 ' +
-          totals[0][1] +
-          ' 元，平均每笔约 ' +
-          totals[1][1] +
-          ' 元。'
-        "
-      ></canvas>
+      <ReceiptPaper
+        :bill="bill"
+        :months="months"
+        :active="active"
+        :still="still"
+        @ready="paper = $event"
+        @error="error = '小票图片生成失败，仍可切换查看金额。'"
+      />
     </div>
     <dialog
       class="trial"

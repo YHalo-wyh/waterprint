@@ -224,7 +224,7 @@ const ranked = computed(() => leaders(store.rankings, metric.value))
 @keyframes unfold {
   from {
     opacity: 0;
-    transform: perspective(460px) rotateX(-65deg) translateY(-5px);
+    transform: translateY(-6px);
   }
   to {
     opacity: 1;

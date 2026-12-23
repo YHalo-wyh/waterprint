@@ -164,7 +164,6 @@ function toggle(e: MouseEvent) {
           <g class="rain" fill="none" stroke-linecap="round" stroke="url(#pour)">
             <template v-for="(j, i) of jets" :key="i">
               <path
-                v-if="i % 3 === 0 || i / 61 < intensity"
                 :d="
                   'M' +
                   (250 + j.x) +
@@ -178,7 +177,7 @@ function toggle(e: MouseEvent) {
                   (310 + j.x * 0.00157 * tilt)
                 "
                 :style="{ animationDelay: -j.phase + 's', animationDuration: 0.9 + 0.09 * (i % 5) + 's' }"
-                :opacity="0.72 + j.z / 90"
+                :opacity="i % 3 === 0 || i / 61 < intensity ? 0.72 + j.z / 90 : 0"
                 :stroke-width="i % 4 === 0 ? 3.5 : 2.2"
                 :stroke-dasharray="i % 4 === 0 ? '1 20 3 18 7 8' : '15 13 40 26 8 12'"
               />
@@ -246,6 +245,15 @@ function toggle(e: MouseEvent) {
 }
 .rain path {
   animation: stream 1s linear infinite;
+  transition: opacity 0.3s ease;
+}
+.shower:not(:active) svg > g[transform] {
+  transition: transform 0.28s ease-out;
+}
+.shower:not(:active) .rain path {
+  transition:
+    opacity 0.3s ease,
+    d 0.28s ease-out;
 }
 .pool {
   transform-origin: 250px 424px;
@@ -262,14 +270,14 @@ function toggle(e: MouseEvent) {
 }
 @keyframes spread {
   0% {
-    transform: scale(0.38);
+    transform: scale(0.52);
     opacity: 0;
   }
   30% {
     opacity: 0.65;
   }
   100% {
-    transform: scale(1.18);
+    transform: scale(1);
     opacity: 0;
   }
 }

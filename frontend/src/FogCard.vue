@@ -17,7 +17,7 @@ function choose(e: PointerEvent) {
   const node = art.value
   if (!props.revealed || !node || !e.isPrimary) return
   if (e.type === 'pointerdown') node.setPointerCapture(e.pointerId)
-  if (!node.hasPointerCapture(e.pointerId) && e.pointerType !== 'mouse') return
+  if (!node.hasPointerCapture(e.pointerId)) return
   const box = node.getBoundingClientRect()
   const x = e.clientX - box.left - box.width * 0.5
   const y = e.clientY - box.top - box.height * 0.5

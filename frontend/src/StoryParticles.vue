@@ -53,6 +53,7 @@ function draw() {
   while (anchors[n + 1] && anchors[n + 1].top <= scrollY) n++
   const start = anchors[n],
     end = anchors[n + 1] ?? start
+  // Each point travels between the two chapter shapes, spreading out midway.
   let fraction = Math.max(0, Math.min(1, (scrollY - start.top) / Math.max(1, end.top - start.top)))
   if (props.still) fraction = Math.round(fraction)
   const blend = fraction * fraction * (3 - 2 * fraction)
@@ -66,11 +67,12 @@ function draw() {
   splashes = splashes.filter((at) => t - at < 1.55)
   const ages = splashes.map((at) => t - at)
   const pulse = Math.tanh(ages.reduce((v, a) => v + Math.sin(8 * a) * Math.exp(-2.5 * a), 0))
-  const lift = 0.045 * Math.sin(t * 1.8) - pulse * 0.14
-  const breath = 0.036 * Math.cos(t * 1.8) + pulse * 0.17
+  const lift = 0.045 * Math.sin(t * 1.8) - pulse * 0.06
+  const breath = 0.022 * Math.cos(t * 1.8) + pulse * 0.04
   dragX += (pointerX - dragX) * (pointerX ? 0.52 : 0.23)
   dragY += (pointerY - dragY) * (pointerY ? 0.52 : 0.23)
   const hero = n === 0 ? 1 - blend : 0
+  const brightness = alpha * (1 + 0.09 * pulse * hero) + 0.68 * burst
   c.clearRect(0, 0, w, h)
   c.globalCompositeOperation = 'source-over'
   const twist = t * 0.29 + Math.sin(t * 0.59) * 0.26 + burst * 1.4
@@ -80,8 +82,7 @@ function draw() {
     const p = points[i],
       j = i * 3
     const scattered = i % (w < 761 ? 115 : 67) === 0
-    if (!scattered && !alpha && !burst && !pulse) continue
-    if (!scattered && alpha < 0.18 && burst < 0.2 && i % 3) continue
+    if (!scattered && (brightness < 0.002 || (alpha < 0.18 && burst < 0.2 && i % 3))) continue
     const x = mix(start.coords[j], end.coords[j])
     const y = mix(start.coords[j + 1], end.coords[j + 1])
     const z = mix(start.coords[j + 2], end.coords[j + 2])
@@ -92,13 +93,14 @@ function draw() {
     if (hero)
       for (const a of ages) {
         const d = y + 1.1 - a * 2.4
-        wave += 0.14 * Math.exp(-d * d * 19) * (1 - a / 1.55)
+        wave += 0.052 * Math.exp(-d * d * 19) * (1 - a / 1.55)
       }
+    wave = Math.min(wave, 0.075)
     const drift = hero ? Math.sin(y * 8 + t * 2.35 + front * 2) : 0
     const dx =
       cx +
       radius *
-        (px + cloud * p.a + hero * (px * (breath + wave + 0.024 * drift) + 0.023 * drift + p.a * wave)) +
+        (px + cloud * p.a + hero * (px * (breath + wave + 0.018 * drift) + 0.016 * drift + p.a * wave)) +
       dragX * hero * (1 - y * 0.24) +
       burst * p.c * w * 0.55
     const dy =
@@ -112,12 +114,8 @@ function draw() {
       ? 4 + (w < 761 ? 10 : 14) * (0.5 + p.a) ** 3
       : Math.max(2, radius * (0.026 + 0.003 * hero)) * (1 + 0.6 * p.c + 0.39 * front) * (i % 53 === 0 ? 2 : 1)
     c.globalAlpha = scattered
-      ? 0.13 + 0.14 * p.c
-      : Math.min(
-          1,
-          Math.max(0, alpha + 0.68 * burst + 0.24 * pulse * hero) *
-            (0.77 + front * 0.34 + 0.18 * Math.sin(t * 2 + p.angle)),
-        )
+      ? 0.1 + 0.1 * p.c
+      : Math.min(1, brightness * (0.77 + front * 0.34 + 0.18 * Math.sin(t * 2 + p.angle)))
     c.drawImage(sprites[tone(i, y, front, t)], u - s / 2, v - s / 2, s, s)
   }
 }

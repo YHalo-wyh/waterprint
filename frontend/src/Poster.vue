@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onBeforeUnmount } from 'vue'
 import { networkScope, reportEntry, shareOrigins, shareLink } from './shareLink'
 import Icon from './Icon.vue'
 import { formatDuration, formatYuan, formatLiters, litersOf, waterFor, two, type Report } from './report'
@@ -7,7 +7,6 @@ import { waterBuddy, portraits } from './buddy'
 const props = defineProps<{
   report: Report
   name: string
-  buddy?: boolean
   linkId?: string
   createLink: () => Promise<string>
 }>()
@@ -51,8 +50,8 @@ const metrics = [
   ['年度水纹', r.personality.name],
 ].slice(0, 6)
 const caption = metrics.map(([key, value]) => key + ' ' + value).join('，')
-const canvas = ref<HTMLCanvasElement>()
-const ready = ref(false),
+const card = ref<HTMLElement>()
+const preview = ref(''),
   failed = ref(false),
   copying = ref(false),
   fallback = ref('')
@@ -80,16 +79,21 @@ async function copy() {
   }
 }
 function download() {
-  if (!ready.value || !canvas.value) return
+  if (!preview.value) return
   const link = document.createElement('a')
-  link.href = canvas.value.toDataURL('image/png')
-  link.download = 'waterprint-' + r.year + (props.buddy ? '-buddy' : '-annual') + '.png'
+  link.href = preview.value
+  link.download = 'waterprint-' + r.year + '-annual.png'
   link.click()
 }
+onBeforeUnmount(() => {
+  if (preview.value) URL.revokeObjectURL(preview.value)
+})
 onMounted(async () => {
   try {
-    const node = canvas.value!
-    const css = getComputedStyle(node)
+    const node = document.createElement('canvas')
+    node.width = 1080
+    node.height = 1536
+    const css = getComputedStyle(card.value!)
     const type = css.getPropertyValue('--font-body').trim()
     const mark = new Image(),
       portrait = new Image()
@@ -108,9 +112,10 @@ onMounted(async () => {
       portrait.decode(),
       mark.decode(),
       document.fonts.load('650 50px ' + type, '用水年度报告 ' + buddy.name + ' 2026'),
+      document.fonts.load('500 32px ' + type, buddy.line),
       document.fonts.ready,
     ])
-    if (!canvas.value) return
+    if (!card.value) return
     const c = node.getContext('2d')!
     const ink = '#082f63',
       blue = '#075ade',
@@ -126,9 +131,12 @@ onMounted(async () => {
       align: CanvasTextAlign = 'left',
     ) {
       c.font = weight + ' ' + size + 'px ' + type
+      // Fit long values without squeezing the rounded glyphs horizontally.
+      const measured = c.measureText(value).width
+      if (measured > width) c.font = weight + ' ' + Math.floor((size * width) / measured) + 'px ' + type
       c.fillStyle = color
       c.textAlign = align
-      c.fillText(value, x, y, width)
+      c.fillText(value, x, y)
     }
     function panel(x: number, y: number, w: number, h: number, radius: number, fill: string) {
       c.beginPath()
@@ -170,84 +178,84 @@ onMounted(async () => {
     text(props.name + ' 的用水人格', 68, 208, 36, muted, 500, 480)
     text(buddy.name, 60, 332, 106, ink, 700, 530)
     text(buddy.line, 68, 410, 32, ink, 500, 565)
-    if (!props.buddy) c.drawImage(portrait, 608, 114, 406, 406)
-    else text(buddy.trait, 815, 305, 66, blue, 680, 350, 'center')
-    if (props.buddy) {
-      panel(56, 564, 968, 624, 48, '#ffffffc9')
-      text('我的年度水纹 · ' + r.personality.name, 540, 654, 43, blue, 650, 860, 'center')
-      c.drawImage(portrait, 329, 682, 422, 422)
-      text(buddy.reason, 540, 1133, 33, muted, 500, 874, 'center')
-    } else {
-      panel(48, 552, 984, 385, 46, '#ffffffed')
-      metrics.forEach(([label, value], i) => {
-        const x = 212 + (i % 3) * 328,
-          y = 636 + Math.floor(i / 3) * 175
-        text(label, x, y, 32, muted, 500, 292, 'center')
-        text(value, x, y + 78, 50, i === 1 || i === 3 ? blue : ink, 700, 288, 'center')
-      })
-      panel(103, 744, 874, 2, 1, '#d6eaf8')
-      text('每月用水次数', 70, 1020, 36)
-      text(
-        (months.filter((m) => m.count === peak.count).length === 1
-          ? peak.month + ' 月最多 · '
-          : '单月最多 · ') +
-          peak.count +
-          ' 次',
-        1008,
-        1020,
-        31,
-        blue,
-        550,
-        510,
-        'right',
-      )
-      months.forEach((m, i) => {
-        const h = Math.max(6, (120 * m.count) / Math.max(1, peak.count))
-        const x = 104 + 79 * i
-        panel(x - 19, 1172 - h, 38, h, 19, m.count === peak.count ? blue : '#90cdf7')
-        text(String(m.month), x, 1216, 28, muted, 550, 70, 'center')
-      })
-      text(
-        '单日最多  ·  ' +
-          Number(r.peakDay.date.slice(5, 7)) +
-          ' 月 ' +
-          Number(r.peakDay.date.slice(8)) +
-          ' 日，留下 ' +
-          r.peakDay.count +
-          ' 笔水迹',
-        70,
-        1294,
-        33,
-        ink,
-        550,
-      )
+    c.drawImage(portrait, 608, 114, 406, 406)
+    panel(48, 552, 984, 385, 46, '#ffffffed')
+    metrics.forEach(([label, value], i) => {
+      const x = 220 + (i % 3) * 320,
+        y = 631 + Math.floor(i / 3) * 178
+      text(label, x, y, 34, muted, 500, 270, 'center')
+      text(value, x, y + 74, 48, i === 1 || label === '热水总量' ? blue : ink, 650, 268, 'center')
+    })
+    panel(103, 744, 874, 2, 1, '#d6eaf8')
+    for (const x of [379, 699]) {
+      panel(x, 611, 2, 86, 1, '#e4f1fb')
+      panel(x, 789, 2, 86, 1, '#e4f1fb')
     }
+    text('每月用水次数', 70, 1020, 36)
+    text(
+      (months.filter((m) => m.count === peak.count).length === 1
+        ? peak.month + ' 月最多 · '
+        : '单月最多 · ') +
+        peak.count +
+        ' 次',
+      1008,
+      1020,
+      31,
+      blue,
+      550,
+      510,
+      'right',
+    )
+    months.forEach((m, i) => {
+      const h = Math.max(6, (120 * m.count) / Math.max(1, peak.count))
+      const x = 104 + 79 * i
+      panel(x - 19, 1172 - h, 38, h, 19, m.count === peak.count ? blue : '#90cdf7')
+      text(String(m.month), x, 1216, 28, muted, 550, 70, 'center')
+    })
+    text(
+      '单日最多  ·  ' +
+        Number(r.peakDay.date.slice(5, 7)) +
+        ' 月 ' +
+        Number(r.peakDay.date.slice(8)) +
+        ' 日，留下 ' +
+        r.peakDay.count +
+        ' 笔水迹',
+      70,
+      1294,
+      33,
+      ink,
+      550,
+    )
     panel(0, 1330, 1080, 206, 0, '#ffffff')
     text('扫一扫开启你的年度用水报告', 66, 1428, 42, blue, 650, 735)
     text('水汽会散，故事还长。', 68, 1491, 32, muted, 480)
     c.imageSmoothingEnabled = false
     const qrSize = Math.floor(192 / (modules + 8)) * (modules + 8) || 192
     c.drawImage(qr, 916 - Math.floor(qrSize / 2), 1433 - Math.floor(qrSize / 2), qrSize, qrSize)
-    ready.value = true
+    node.toBlob((blob) => {
+      if (!card.value) return
+      if (blob) preview.value = URL.createObjectURL(blob)
+      else failed.value = true
+    }, 'image/png')
   } catch {
     failed.value = true
   }
 })
 </script>
 <template>
-  <div class="annual-card">
-    <canvas
-      ref="canvas"
-      role="img"
-      :aria-label="
-        buddy.name + '，' + (props.buddy ? buddy.reason : caption) + '。扫一扫开启你的年度用水报告'
-      "
-      width="1080"
-      height="1536"
-    ></canvas>
-    <p v-if="failed" role="alert">图片生成失败，请重新打开。</p>
-    <p v-else-if="!ready">正在生成年度报告…</p>
-    <p v-if="!props.buddy && isPersonal">复制后，持链接者可查看报告摘要。不会发布到校园广场。</p>
+  <div ref="card" class="annual-card">
+    <div class="preview">
+      <img
+        v-if="preview"
+        :src="preview"
+        :alt="buddy.name + '，' + caption + '。扫一扫开启你的年度用水报告'"
+        width="1080"
+        height="1536"
+      />
+      <p v-else-if="failed" role="alert">图片生成失败，请重新打开。</p>
+      <p v-else role="status">正在生成年度报告…</p>
+    </div>
+    <p v-if="isPersonal">复制后，持链接者可查看报告摘要。不会发布到校园广场。</p>
     <p v-if="hint" class="local-hint">{{ hint }}</p>
     <input
       v-if="fallback"
@@ -257,10 +265,10 @@ onMounted(async () => {
       @click="($event.target as HTMLInputElement).select()"
     />
     <div class="poster-actions">
-      <button v-if="!props.buddy" class="outline" :disabled="copying" @click="copy">
+      <button class="outline" :disabled="copying" @click="copy">
         <Icon name="link" />{{ copying ? '生成中…' : '复制链接' }}
       </button>
-      <button class="primary" :disabled="!ready" @click="download"><Icon name="download" />保存图片</button>
+      <button class="primary" :disabled="!preview" @click="download"><Icon name="download" />保存图片</button>
     </div>
   </div>
 </template>
@@ -268,16 +276,21 @@ onMounted(async () => {
 .annual-card {
   text-align: center;
 }
-canvas {
-  display: block;
-  max-height: 60dvh;
-  max-width: 100%;
-  width: auto;
-  height: auto;
+.preview {
+  display: grid;
+  place-items: center;
+  width: min(100%, max(190px, (94dvh - 230px) * 1080 / 1536));
+  aspect-ratio: 1080 / 1536;
+  background: var(--mist);
   margin: auto;
   border-radius: 18px;
   box-shadow: 0 6px 22px #1268a519;
   outline: 1px solid var(--inkline);
+}
+.preview img {
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
 }
 .annual-card p {
   font-size: 13px;
@@ -304,9 +317,9 @@ canvas {
   padding: 0 8px;
   font-size: 15px;
 }
-@media (max-height: 730px) {
-  canvas {
-    max-height: 50dvh;
+@media (max-width: 480px), (max-height: 730px) {
+  .preview {
+    width: min(100%, max(190px, (96dvh - 202px) * 1080 / 1536));
   }
   .poster-actions {
     margin-top: 10px;

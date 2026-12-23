@@ -74,7 +74,7 @@ const level = computed(() => Math.max(0, Math.min(1, current.value.duration / to
               :stroke="n % 5 ? 'var(--track)' : 'var(--dark)'"
               stroke-width="2"
             />
-            <g :transform="'rotate(' + level * 360 + ' 200 200)'">
+            <g class="timer-hand" :style="{ rotate: level * 360 + 'deg' }">
               <image href="/art/pearl.webp" x="187" y="0" width="26" height="26" />
             </g>
           </svg>

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
+import { calendarTune } from './drops'
+import Icon from './Icon.vue'
 import type { Report, UsageRecord } from './stores/waterprint'
 import { two, formatYuan } from './report'
 
-const props = defineProps<{ report: Report; records: UsageRecord[] }>()
+const props = defineProps<{ report: Report; records: UsageRecord[]; still: boolean }>()
 const r = props.report
 const counts = new Map<string, number>()
 for (const row of props.records) counts.set(row.date, (counts.get(row.date) || 0) + 1)
@@ -41,11 +43,34 @@ for (const { month, day, count } of all) {
   marks.set(count, (marks.get(count) || '') + 'M' + x + ' ' + y + 'h0.01')
 }
 const busiest = r.monthStats.reduce((a, b) => (b.count > a.count ? b : a))
+const tune = inject(calendarTune)
+const recorded = all.filter((day) => day.count)
+function perform() {
+  tune?.play((progress) => {
+    const day = recorded[Math.round(progress * (recorded.length - 1))]
+    if (day) chime(day)
+  })
+}
+const notes = ref<{ id: number; x: number; y: number }[]>([])
+let serial = 0
+watch(
+  () => props.still,
+  () => {
+    notes.value = []
+  },
+)
+function chime({ day, month } = selected.value) {
+  if (props.still || !tune?.enabled.value || notes.value.length >= 10) return
+  notes.value.push({ id: ++serial, x: 20 * day - 10, y: 25 * month - 12.5 })
+}
+function endNote(id: number) {
+  notes.value = notes.value.filter((n) => n.id !== id)
+}
 function point(event: PointerEvent) {
-  if (!event.isPrimary) return
+  if (!event.isPrimary || (event.type === 'pointerdown' && event.button !== 0)) return
   const el = event.currentTarget as SVGSVGElement
   if (event.type === 'pointerdown') el.setPointerCapture(event.pointerId)
-  if (!el.hasPointerCapture(event.pointerId) && event.pointerType !== 'mouse') return
+  if (!el.hasPointerCapture(event.pointerId)) return
   const rect = el.getBoundingClientRect()
   const row = Math.min(11, Math.max(0, Math.floor(((event.clientY - rect.top) / rect.height) * 12)))
   const col = Math.min(
@@ -68,6 +93,7 @@ function key(event: KeyboardEvent) {
   if (!(event.key in next)) return
   event.preventDefault()
   current.value = Math.max(0, Math.min(all.length - 1, next[event.key]))
+  chime()
 }
 </script>
 <template>
@@ -75,6 +101,17 @@ function key(event: KeyboardEvent) {
     <template v-if="records.length">
       <figcaption>
         <strong>{{ selected.month }} 月 {{ selected.day }} 日</strong>
+        <button
+          v-if="tune?.enabled.value"
+          type="button"
+          class="tune"
+          data-tune
+          :aria-pressed="tune.playing.value"
+          :aria-label="tune.playing.value ? '停止水滴旋律' : '播放水滴版《我爱洗澡》片段'"
+          @click="perform"
+        >
+          <Icon :name="tune.playing.value ? 'pause' : 'music'" />
+        </button>
         <span>{{ reading }}</span>
       </figcaption>
       <div class="calendar-matrix">
@@ -91,7 +128,8 @@ function key(event: KeyboardEvent) {
           :aria-valuemax="all.length"
           tabindex="0"
           @keydown="key"
-          @pointerdown="point"
+          @pointerdown.prevent="point"
+          @pointerup="$event.isPrimary && $event.button === 0 && chime()"
           @pointermove="point"
         >
           <rect x="0" :y="25 * (selected.month - 1)" width="620" height="25" rx="12" class="calendar-row" />
@@ -110,6 +148,19 @@ function key(event: KeyboardEvent) {
             r="9.1"
             class="calendar-ring"
           />
+          <g
+            v-for="n in notes"
+            :key="n.id"
+            :transform="'translate(' + n.x + ' ' + n.y + ')'"
+            aria-hidden="true"
+          >
+            <g class="chime" @animationend="endNote(n.id)">
+              <path
+                d="M-3 -3V-23Q-1 -20 7 -18Q13 -15 10 -8Q8 -13 1 -13V-3Q1 3 -6 4Q-14 4 -13 0Q-12 -5 -3 -3Z"
+              />
+              <circle cx="10" cy="-29" r="2.8" />
+            </g>
+          </g>
         </svg>
       </div>
     </template>

@@ -11,6 +11,7 @@ import {
   type WaterVolume,
 } from '../../backend/src/reports/annual'
 export * from '../../backend/src/reports/annual'
+export const reportTitle = `${REPORT_YEAR}年趣智校园热水年度报告`
 export const litersOf = (water: Pick<WaterVolume, 'measured' | 'minutes' | 'priced'>, flow: number) =>
   water.measured + water.minutes * flow + (water.priced ?? 0)
 export const formatYuan = (amount: number) => amount.toFixed(3).replace(/0$/, '')

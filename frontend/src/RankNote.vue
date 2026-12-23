@@ -6,11 +6,7 @@ const lookup = inject<(m: Metric) => ReturnType<typeof compare>>('comparison', (
 const result = computed(() => lookup(props.metric))
 </script>
 <template>
-  <div
-    class="rank-note"
-    v-if="result"
-    :title="'与社区中有该项完整数据的 ' + result.participants + ' 位其他用户比较，同值不计入。'"
-  >
+  <div class="rank-note" v-if="result">
     {{ labels[metric] }}超过社区 <b>{{ result.percent }}%</b> 的同学
   </div>
 </template>

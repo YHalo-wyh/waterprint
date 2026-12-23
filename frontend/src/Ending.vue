@@ -96,7 +96,8 @@ onUnmounted(() => clearInterval(interval))
   >
     <span class="dock">
       <span class="ripples" aria-hidden="true"></span>
-      <img :src="turns ? portraits[waterBuddy(report).index] : '/art/pearl.webp'" alt="" />
+      <img src="/art/pearl.webp" :class="{ faded: turns }" alt="" />
+      <img :src="portraits[waterBuddy(report).index]" :class="{ faded: !turns }" alt="" />
     </span>
     <span class="season-caption" aria-live="polite"
       >{{ stages[turns]
@@ -170,11 +171,14 @@ onUnmounted(() => clearInterval(interval))
   isolation: isolate;
 }
 .dock img {
+  grid-area: 1 / 1;
   width: 100%;
+  transition: opacity 0.42s ease;
   aspect-ratio: 1;
-  animation:
-    hop 0.62s ease-out both,
-    water-float 4s ease-in-out 0.62s infinite;
+  animation: water-float 4s ease-in-out infinite;
+}
+.dock img.faded {
+  opacity: 0;
 }
 .ripples {
   position: absolute;
@@ -201,14 +205,14 @@ onUnmounted(() => clearInterval(interval))
 }
 @keyframes pool {
   0% {
-    transform: scale(0.28);
+    transform: scale(0.55);
     opacity: 0;
   }
   22% {
     opacity: 0.8;
   }
   100% {
-    transform: scale(1.12);
+    transform: scale(1);
     opacity: 0;
   }
 }
@@ -216,35 +220,12 @@ onUnmounted(() => clearInterval(interval))
 :global(.still .ripples::after) {
   animation: none;
 }
-.dock {
-  transition: scale 0.32s var(--ease);
-}
-.season-button:active .dock {
-  scale: 0.94;
-}
 .ripples::before,
 .ripples::after {
   transition: border-color 0.6s;
 }
 .season-button {
   transition: color 0.5s;
-}
-@keyframes hop {
-  0% {
-    transform: scale(0.95, 1.05);
-  }
-  18% {
-    transform: scale(1.2, 0.76);
-  }
-  45% {
-    transform: translateY(-24%) rotate(-10deg);
-  }
-  78% {
-    transform: translateY(3%) scale(1.08, 0.93);
-  }
-  100% {
-    transform: none;
-  }
 }
 @media (max-width: 370px) {
   .season-button {

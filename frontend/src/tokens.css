@@ -8,11 +8,12 @@
  --shadow:0 22px 55px -24px #07519752;--cast:0 10px 25px -12px #0954b98c;
  --deep:#052f9e;--lapis:#0046d6;--current:#0080ef;--tide:#0099d8;--spray:#00bcdd;--glint:#57ccff;--reef:#004b9a;
  --fog-top:#18a2db;--fog-mid:#0071c6;--fog-base:#064ac6;
- --font-body:"Manrope","Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+ --font-body:"Manrope","Resource Han Rounded CN","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
  --font-display:var(--font-body);
  --font-number:var(--font-body);
  --space-3xs:2px;--space-2xs:4px;--space-xs:8px;--space-sm:12px;--space-md:16px;--space-lg:24px;--space-xl:40px;--space-2xl:64px;--space-3xl:96px;
  --gutter:clamp(20px,5.2vw,80px);--measure:min(81%,1152px);--ease:cubic-bezier(.18,.75,.22,1);--pill:999px;
 }
-@font-face{font-family:"Noto Sans SC";src:url("/fonts/current-sans.woff2") format("woff2");font-style:normal;font-weight:400 700;font-display:swap}
+@font-face{font-family:"Resource Han Rounded CN";src:url("/fonts/rounded-medium.woff2") format("woff2");font-style:normal;font-weight:400 550;font-display:swap}
+@font-face{font-family:"Resource Han Rounded CN";src:url("/fonts/rounded-bold.woff2") format("woff2");font-style:normal;font-weight:600 750;font-display:swap}
 @font-face{font-family:"Manrope";src:url("/fonts/manrope.woff2") format("woff2");font-style:normal;font-weight:400 750;font-display:swap}

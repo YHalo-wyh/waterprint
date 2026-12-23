@@ -11,6 +11,7 @@ import {
   deviceStats,
   createDemoRecords,
   REPORT_YEAR,
+  reportTitle,
   reportRecords,
   receiptTotals,
   two,
@@ -23,6 +24,7 @@ import CommunitySquare from './CommunitySquare.vue'
 import AvatarEditor from './AvatarEditor.vue'
 import Avatar from './Avatar.vue'
 import Ending from './Ending.vue'
+import ReportButton from './ReportButton.vue'
 import ProjectLink from './ProjectLink.vue'
 import ProjectCard from './ProjectCard.vue'
 import MascotScene from './MascotScene.vue'
@@ -35,7 +37,7 @@ import Poster from './Poster.vue'
 import ShareLink from './ShareLink.vue'
 
 const store = useWaterprintStore()
-const { supported, enabled: sound, toggleSound, interact, drop } = useDrops()
+const { supported, enabled: sound, toggleSound, interact, drop, stopTune } = useDrops()
 const scenes = ref<InstanceType<typeof Chapters>>()
 const playing = ref(false)
 const hidden = ref(document.hidden)
@@ -164,13 +166,13 @@ const panels = {
   price: '调整水价',
   sync: '同步趣智校园',
   share: '我的年度报告',
-  buddy: '我的用水人格卡',
   link: '分享报告',
   publish: '发布到校园广场',
 }
 type Panel = keyof typeof panels
 const panel = ref<Panel>(),
   modal = ref<HTMLDialogElement>()
+watch([activeChapter, hidden, panel, version], stopTune)
 const follow = ref<Panel>()
 const consent = ref(false)
 const readingPolicy = ref(false)
@@ -202,7 +204,6 @@ function toggleMotion() {
   still.value = !still.value
 }
 function triggerRipple() {
-  drop(true)
   particles.value?.splash()
 }
 function showPersonal() {
@@ -577,8 +578,7 @@ function showBills(rows: UsageRecord[], invalid: number, price?: number) {
       go(0, true)
     }
     close()
-    open('profile')
-    hint.value = '已完成查询，趣智校园没有返回 2026 年的热水账单。'
+    showNotice('已完成查询，趣智校园没有返回 2026 年的热水账单。')
     return
   }
   accept(rows, invalid, price)
@@ -586,7 +586,7 @@ function showBills(rows: UsageRecord[], invalid: number, price?: number) {
 watch(
   () => communityOpen.value,
   (isOpen) => {
-    document.title = isOpen ? '校园广场 · 水迹 Waterprint' : '2026趣智校园年度报告 · 水迹 Waterprint'
+    document.title = (isOpen ? '校园广场' : reportTitle) + ' · 水迹 Waterprint'
     if (isOpen) void store.loadRankings()
   },
   { immediate: true },
@@ -728,20 +728,30 @@ onBeforeUnmount(() => {
     id="top"
     @click.capture="handleTap"
     @change.capture="interact"
+    @pointerup.capture="interact"
+    @keydown.capture="interact"
     @pointerdown.capture="pauseReport"
     :class="['story', { still: still, away: communityOpen || current > 0 }]"
   >
     <LiquidLight :still="still || !!panel" :chapter="activeChapter" />
     <StoryParticles v-if="!communityOpen" ref="particles" :chapters="chapters" :still="still || !!panel" />
     <header class="topbar">
-      <a class="brand" href="#top" @click.prevent="communityOpen ? returnToReport() : go(0)">
+      <a
+        class="brand"
+        href="#top"
+        aria-label="水迹 Waterprint"
+        @click.prevent="communityOpen ? returnToReport() : go(0)"
+      >
         <img src="/art/waterprint.svg" alt="" width="40" height="44" />
         <span>水迹</span> Waterprint
       </a>
+      <span v-if="!communityOpen" class="report-title">{{ REPORT_YEAR }}年趣智校园<span>热水年度报告</span></span>
       <nav aria-label="报告工具">
         <ProjectLink @info="open('project')" />
-        <button v-if="communityOpen" class="campus" @click="returnToReport">返回报告</button>
-        <button v-else class="campus" @click="enterCommunity">校园广场</button>
+        <button v-if="communityOpen" class="campus" @click="returnToReport"><Icon name="prev" />返回报告</button>
+        <button v-else class="campus" aria-label="校园广场" @click="enterCommunity">
+          <Icon name="community" /><span>校园广场</span>
+        </button>
         <button
           class="account"
           :aria-label="store.isLoggedIn ? '编辑个人资料' : '趣智校园登录'"
@@ -769,7 +779,7 @@ onBeforeUnmount(() => {
           @drag="(x, y) => particles?.drag(x, y)"
         />
         <div class="intro-copy">
-          <h1 aria-label="2026趣智校园年度报告">
+          <h1 :aria-label="reportTitle">
             <span class="year">2026</span>趣智校园<br /><span>年度报告</span>
           </h1>
           <p v-if="awaitingPersonal" role="status">
@@ -808,14 +818,13 @@ onBeforeUnmount(() => {
         :published="!!activeId"
         @flow="setFlow"
         @price="open('price')"
-        @poster="open('share')"
       />
       <MascotScene
         v-if="!awaitingPersonal"
         :key="'buddy-' + version"
         :report="report"
         :active="activeChapter === 'mascot'"
-        @poster="open('buddy')"
+        :still="still"
       />
       <section v-if="!awaitingPersonal" id="closing" class="scene closing">
         <div class="farewell" data-stars="stream" data-brightness="0">
@@ -823,7 +832,7 @@ onBeforeUnmount(() => {
           <div class="closing-year">2026</div>
           <h2>水汽会散，<br />故事还长。</h2>
           <div class="row">
-            <button class="primary" @click="open('share')"><Icon name="shine" />生成年度报告</button>
+            <ReportButton @click="open('share')" />
           </div>
           <button class="replay" @click="go(0)"><Icon name="loop" />再看一遍</button>
         </div>
@@ -863,16 +872,18 @@ onBeforeUnmount(() => {
         </button>
       </CommunitySquare>
     </main>
-    <footer v-if="!communityOpen && chapters.length > 1" class="player">
+    <footer v-if="!communityOpen" class="player">
       <div class="report-tools">
-        <button class="directory-toggle" @click="open('menu')" aria-label="章节目录">
+        <button class="origin" @click="open('sync')">
+          <Icon name="sync" />更新数据 <span>{{ source }}</span>
+        </button>
+        <button v-if="chapters.length > 1" class="directory-toggle" @click="open('menu')" aria-label="章节目录">
           <Icon name="menu" /><span>{{ chapters[current]?.[1] || '序章' }}</span>
         </button>
-        <div class="playback">
+        <div v-if="chapters.length > 1" class="playback">
           <button
             type="button"
             :aria-label="playing ? '暂停播放' : '自动播放'"
-            :title="playing ? '暂停播放' : '自动播放 · 每页 8 秒'"
             :aria-pressed="playing"
             @click="togglePlayback"
           >
@@ -883,7 +894,6 @@ onBeforeUnmount(() => {
             type="button"
             data-mute
             :aria-label="sound ? '关闭水滴音效' : '开启水滴音效'"
-            :title="sound ? '关闭水滴音效' : '开启水滴音效'"
             :aria-pressed="sound"
             @click="toggleSound"
           >
@@ -891,7 +901,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
       </div>
-      <div class="track">
+      <div v-if="chapters.length > 1" class="track">
         <button
           v-for="([id, label], index) in chapters"
           :key="id"
@@ -903,7 +913,7 @@ onBeforeUnmount(() => {
           <i></i>
         </button>
       </div>
-      <div class="steps">
+      <div v-if="chapters.length > 1" class="steps">
         <button class="round" :disabled="current === 0" aria-label="上一页" @click="go(current - 1)">
           <Icon name="prev" /></button
         ><span>{{ two(current + 1) }} / {{ two(chapters.length) }}</span
@@ -916,15 +926,14 @@ onBeforeUnmount(() => {
         </button>
       </div>
     </footer>
-    <button v-if="!communityOpen" class="origin" @click="open('sync')">
-      {{ store.campus?.syncedAt ? '更新账单' : '同步我的账单' }} <span>{{ source }}</span>
-    </button>
     <dialog
       ref="modal"
       :class="{
         'login-dialog': (panel === 'login' && !readingPolicy) || panel === 'project',
         'consent-dialog': panel === 'consent' || readingPolicy,
-        'poster-dialog': panel === 'share' || panel === 'buddy',
+        'poster-dialog': panel === 'share',
+        'directory-dialog': panel === 'menu',
+        'profile-dialog': panel === 'profile',
       }"
       aria-labelledby="panel-title"
       @cancel.prevent="close"
@@ -958,9 +967,9 @@ onBeforeUnmount(() => {
             :aria-current="i === current ? 'step' : undefined"
             @click="go(i)"
           >
-            {{ two(i + 1) }}　{{ label }}<Icon name="next" />
+            <span class="chapter-number">{{ two(i + 1) }}</span>{{ label }}<Icon name="next" />
           </button>
-          <button :aria-pressed="still" @click="toggleMotion">
+          <button class="motion-toggle" :aria-pressed="still" @click="toggleMotion">
             减少动态效果<span>{{ still ? '已开启' : '已关闭' }}</span>
           </button>
         </div>
@@ -995,84 +1004,43 @@ onBeforeUnmount(() => {
           @send="sendCode"
           @login="signIn"
         />
-        <form v-else-if="panel === 'profile'" @submit.prevent="saveProfile">
-          <p v-if="hint" role="status">{{ hint }}</p>
-          <div class="profile-phone">
-            <img src="/art/waterprint.svg" alt="" width="38" height="42" />
-            <div>
-              趣智校园账号<strong>{{ store.mobile }}</strong>
-            </div>
-          </div>
+        <form v-else-if="panel === 'profile'" class="profile-form" @submit.prevent="saveProfile">
           <AvatarEditor @notice="showNotice" />
-          <label for="nickname">我的昵称</label>
-          <input
-            id="nickname"
-            v-model="nickname"
-            maxlength="24"
-            autocomplete="nickname"
-            placeholder="给自己取个昵称"
-            aria-describedby="nickname-tip"
-          />
-          <label for="signature">个人签名 · 选填</label>
-          <input
-            id="signature"
-            v-model="signature"
-            maxlength="60"
-            placeholder="给点开热水榜的同学留句话"
-            aria-describedby="nickname-tip"
-          />
-          <p id="nickname-tip">
-            签名在本校热水榜上可见，留空即可清除。昵称留空时显示“{{ defaultNickname }}”。
-          </p>
-          <button class="primary full save-profile" :disabled="busy || !profileChanged">
-            {{ busy ? '保存中…' : '保存资料' }}
-          </button>
-          <dl class="account-info">
-            <template v-if="store.campus?.school">
-              <dt>学校</dt>
-              <dd>{{ store.campus.school }}</dd>
-            </template>
-            <dt>2026 年账单</dt>
-            <dd>
-              {{
-                store.loading
-                  ? '读取中…'
-                  : store.personal.length || store.campus?.syncedAt
-                    ? store.personal.length + ' 条'
-                    : '待同步'
-              }}
-            </dd>
-            <template v-if="store.campus?.syncedAt">
-              <dt>上次同步</dt>
-              <dd>
-                {{
-                  new Date(store.campus.syncedAt).toLocaleString('zh-CN', {
-                    timeZone: 'Asia/Shanghai',
-                    hour12: false,
-                  })
-                }}
-              </dd>
-            </template>
-          </dl>
-          <p v-if="restoreError" role="status">{{ restoreError }}</p>
-          <button
-            v-if="store.personal.length && (shared || report.source !== 'qzxy')"
-            type="button"
-            class="primary full"
-            @click="viewPersonal"
-          >
-            查看我的报告
-          </button>
-          <button type="button" class="outline full" :disabled="busy || store.loading" @click="open('sync')">
-            <Icon name="sync" />{{ store.campus?.syncedAt ? '更新学校和账单' : '同步趣智校园' }}
-          </button>
-          <button v-if="report.source !== 'demo'" type="button" class="full" @click="showDemo">
-            查看示例报告
-          </button>
-          <button type="button" class="full" :disabled="busy" @click="revokeLinks">
-            {{ revokePending ? '确认撤回全部私享链接' : '撤回私享链接' }}
-          </button>
-          <button type="button" class="full" :disabled="busy" @click="logout">退出登录</button>
+          <div class="profile-fields">
+            <label for="nickname">我的昵称</label>
+            <input
+              id="nickname"
+              v-model="nickname"
+              maxlength="24"
+              autocomplete="nickname"
+              :placeholder="'留空显示「' + defaultNickname + '」'"
+            />
+            <label for="signature">个人签名<span>选填 · 本校热水榜可见</span></label>
+            <input
+              id="signature"
+              v-model="signature"
+              maxlength="60"
+              placeholder="给同学留句话，留空即可清除"
+            />
+            <p v-if="hint" role="status">{{ hint }}</p>
+            <button class="primary save-profile" :disabled="busy || !profileChanged">
+              {{ busy ? '保存中…' : '保存资料' }}
+            </button>
+          </div>
+          <div class="profile-actions">
+            <button
+              v-if="store.personal.length && (shared || report.source !== 'qzxy')"
+              type="button"
+              @click="viewPersonal"
+            >
+              我的报告
+            </button>
+            <button v-if="report.source !== 'demo'" type="button" @click="showDemo">示例报告</button>
+            <button type="button" :disabled="busy" @click="revokeLinks">
+              {{ revokePending ? '确认撤回全部私享链接' : '撤回私享链接' }}
+            </button>
+            <button type="button" :disabled="busy" @click="logout">退出登录</button>
+          </div>
         </form>
         <CampusSync v-else-if="panel === 'sync' && consent" :consent="consent" auto @synced="showBills" />
         <div v-else-if="panel === 'publish'">
@@ -1092,8 +1060,7 @@ onBeforeUnmount(() => {
           @notice="showNotice"
         />
         <Poster
-          v-else-if="panel === 'share' || panel === 'buddy'"
-          :buddy="panel === 'buddy'"
+          v-else-if="panel === 'share'"
           :report="report"
           :name="heroName"
           :link-id="activeId"

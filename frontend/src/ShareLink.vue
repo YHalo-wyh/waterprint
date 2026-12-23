@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { networkScope, shareLink, shareOrigins } from './shareLink'
+import { reportTitle } from './report'
 import Icon from './Icon.vue'
 const props = defineProps<{ id?: string }>()
 const emit = defineEmits<{ notice: [message: string] }>()
@@ -79,8 +80,8 @@ function shareCard(qr: HTMLCanvasElement, badge: HTMLImageElement, published: bo
   c.textAlign = 'right'
   c.fillText('2026', 1000, 111)
   c.textAlign = 'center'
-  c.font = '680 80px ' + token('font-display')
-  c.fillText('2026趣智校园年度报告', 540, 290, 930)
+  c.font = '680 68px ' + token('font-display')
+  c.fillText(reportTitle, 540, 290, 930)
   c.fillStyle = token('white')
   c.beginPath()
   c.roundRect(186, 350, 708, 708, 50)
@@ -114,7 +115,7 @@ async function copy() {
 async function send() {
   try {
     await navigator.share({
-      title: '2026趣智校园年度报告 · 水迹' + (props.id ? '' : ' 示例报告'),
+      title: reportTitle + ' · 水迹' + (props.id ? '' : ' 示例报告'),
       url: link.value,
     })
   } catch (e) {
