@@ -80,6 +80,9 @@
 .trial .spread{width:88%}
 .trial .liters{color:var(--blue);font-size:clamp(46px,5vw,72px)}
 .trial .volume-copy .trial-note{font-size:15px;line-height:1.7;margin-top:var(--space-lg);max-width:28em}
+@media(min-width:761px) and (max-height:730px){
+ .scene.receipt,.scene.volume-scene{padding-block:80px}
+}
 @media(min-width:761px) and (max-width:1000px){
  .receipt .text>.row{gap:var(--space-xs)}
  .receipt .text .primary{padding-inline:var(--space-md)}

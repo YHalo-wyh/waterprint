@@ -103,6 +103,11 @@
  .empty-board svg{width:min(40vw,16dvh)}
  .plaza .replay,.rank-note{margin-top:var(--space-2xs);font-size:14px}
 }
+@media(max-width:760px) and (min-height:711px) and (max-height:800px){
+ .scene.duration-scene,.scene.memory,.scene.devices{padding-block:70px}
+ .duration-scene h2 br{display:none}
+ .water-timer{width:min(76vw,33dvh)}
+}
 @media(max-width:760px) and (max-height:710px){
  .hero .intro-copy p{font-size:14px}
  .duration-scene .total-label,.duration-scene .text>button{margin-top:var(--space-2xs)}
