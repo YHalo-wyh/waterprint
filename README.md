@@ -2,19 +2,19 @@
   <img src="frontend/public/art/waterprint.svg" width="84" alt="水迹标志">
 </p>
 
-<h1 align="center">趣智校园2026年度报告</h1>
+<h2 align="center">趣智校园2026年度报告</h2>
 
 <p align="center">
-  翻开热水日历，看看这一年你最常几点用水、最常去哪栋楼、哪个月花得最多。
+  这一年，你最常几点用热水？翻开日历，从一笔账单看到一整年的用水习惯。
 </p>
 
 <p align="center">
-  <a href="https://121.41.195.35/?demo=1"><img src="docs/images/buttons/demo.png" width="112" alt="在线体验"></a>
-  <a href="docs/guide.md"><img src="docs/images/buttons/guide.png" width="112" alt="使用指南"></a>
-  <a href="docs/development.md"><img src="docs/images/buttons/development.png" width="112" alt="开发部署"></a>
+  <a href="https://121.41.195.35/?demo=1"><img src="docs/images/buttons/demo.png" width="81" alt="在线体验"></a>
+  <a href="docs/guide.md"><img src="docs/images/buttons/guide.png" width="81" alt="使用指南"></a>
+  <a href="docs/development.md"><img src="docs/images/buttons/development.png" width="81" alt="开发部署"></a>
 </p>
 
-<p align="center">在线体验无需登录。示例中的 108 个用水日、126 笔账单和 248.95 元花费均为虚构数据。</p>
+<p align="center">无需登录即可体验，示例使用虚构账单。</p>
 
 [![蓝色粒子在水面上方聚成水滴](docs/images/chapters/01-hero.webp)](https://121.41.195.35/?demo=1#hero)
 
@@ -22,7 +22,7 @@
 
 点击章节名或截图，直接打开这一页。示例包含全部章节，个人报告会按账单中实际可用的字段调整目录。
 
-**[01　序章](https://121.41.195.35/?demo=1#hero)**　一颗粒子水滴悬在水面上，旁边是全年用水天数和次数。拖动水滴能叠出涟漪。让小水分子分裂 8 次，屏幕上会落下一场雨。
+**[01　序章](https://121.41.195.35/?demo=1#hero)**　一颗粒子水滴悬在水面上，旁边显示用水天数和次数。示例中，108 天留下了 126 笔热水账单，合计 248.95 元。拖动水滴能叠出涟漪。让小水分子分裂 8 次，屏幕上会落下一场雨。
 
 | [02　年度总览](https://121.41.195.35/?demo=1#overview) | [03　热水时长](https://121.41.195.35/?demo=1#duration) |
 | :--- | :--- |
