@@ -1,7 +1,7 @@
 {
   "name": "waterprint-campus-report",
   "version": "2.0.0",
-  "description": "趣智校园年度报告",
+  "description": "趣智校园2026年度报告",
   "license": "Apache-2.0",
   "repository": "github:YHalo-wyh/waterprint",
   "private": true,
@@ -17,12 +17,12 @@
     "build": "npm run build:web && npm run build:api",
     "build:web": "npm --workspace frontend run build",
     "build:api": "npm --workspace backend run build",
-    "test": "node --import tsx --test tools/report-check.mjs && node --test tools/sync-check.cjs",
+    "test": "node --import tsx --test tests/report.test.mjs && node --test tests/sync.test.cjs",
     "db:generate": "npm --workspace backend run prisma:generate",
     "db:push": "npm --workspace backend run prisma:push",
     "start": "npm --workspace backend run start",
-    "test:community": "npm run build:api && node --env-file-if-exists=backend/.env tools/community-check.cjs",
-    "test:qzxy": "node tools/qzxy-live.cjs"
+    "test:community": "npm run build:api && node --env-file-if-exists=backend/.env tests/community.test.cjs",
+    "test:qzxy": "node scripts/check-qzxy.cjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",

@@ -1,10 +1,10 @@
 import { computed, ref } from 'vue'
-import type { PublicStats } from '../ranking'
-import { maskedNickname, record, REPORT_YEAR } from '../report'
+import type { PublicStats } from '../community/ranking'
+import { maskedNickname, record, REPORT_YEAR } from '../report/annual'
 import { defineStore } from 'pinia'
 
-import type { Report, UsageRecord } from '../report'
-export type { Report, UsageRecord, WaterVolume } from '../report'
+import type { Report, UsageRecord } from '../report/annual'
+export type { Report, UsageRecord, WaterVolume } from '../report/annual'
 
 interface CampusData {
   campus: { school: string | null; syncedAt: string | null; price: number | null }

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { provide, computed, ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
-import Icon from './Icon.vue'
-import { useDrops } from './drops'
-import { defaultReducedMotion } from './motion'
-import WaterScene from './WaterScene.vue'
-import StoryParticles from './StoryParticles.vue'
-import PriceEditor from './PriceEditor.vue'
+import Icon from './shared/Icon.vue'
+import { useDrops } from './effects/drops'
+import { defaultReducedMotion } from './effects/motion'
+import WaterScene from './effects/WaterScene.vue'
+import StoryParticles from './effects/StoryParticles.vue'
+import PriceEditor from './chapters/PriceEditor.vue'
 import { useWaterprintStore, type Report, type UsageRecord } from './stores/waterprint'
 import {
   buildReport,
@@ -20,23 +20,23 @@ import {
   hasPlaces,
   hasDuration,
   waterFor,
-} from './report'
-import LoginFields from './LoginFields.vue'
-import CommunitySquare from './CommunitySquare.vue'
-import AvatarEditor from './AvatarEditor.vue'
-import Avatar from './Avatar.vue'
-import Ending from './Ending.vue'
-import ReportButton from './ReportButton.vue'
-import ProjectLink from './ProjectLink.vue'
-import ProjectCard from './ProjectCard.vue'
-import MascotScene from './MascotScene.vue'
-import { compare, type Metric } from './ranking'
-import LiquidLight from './LiquidLight.vue'
-import Chapters from './Chapters.vue'
-import CampusSync from './CampusSync.vue'
-import ImportConsent from './ImportConsent.vue'
-import Poster from './Poster.vue'
-import ShareLink from './ShareLink.vue'
+} from './report/annual'
+import LoginFields from './account/LoginFields.vue'
+import CommunitySquare from './community/CommunitySquare.vue'
+import AvatarEditor from './account/AvatarEditor.vue'
+import Avatar from './shared/Avatar.vue'
+import Ending from './chapters/Ending.vue'
+import ReportButton from './shared/ReportButton.vue'
+import ProjectLink from './shared/ProjectLink.vue'
+import ProjectCard from './shared/ProjectCard.vue'
+import MascotScene from './chapters/MascotScene.vue'
+import { compare, type Metric } from './community/ranking'
+import LiquidLight from './effects/LiquidLight.vue'
+import Chapters from './chapters/Chapters.vue'
+import CampusSync from './account/CampusSync.vue'
+import ImportConsent from './account/ImportConsent.vue'
+import Poster from './sharing/Poster.vue'
+import ShareLink from './sharing/ShareLink.vue'
 
 const store = useWaterprintStore()
 const { supported, enabled: sound, toggleSound, interact, drop, stopTune } = useDrops()
