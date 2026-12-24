@@ -81,7 +81,7 @@ export class CommunityService {
         userId: true,
         publishedAt: true,
         summary: true,
-        user: { select: { avatarKey: true } },
+        user: { select: { avatarKey: true, signature: true } },
         likes: { where: { userId: viewer ?? '' }, select: { reportId: true } },
         _count: { select: { likes: true, messages: { where: visibleAt(school) } } },
       },
@@ -92,6 +92,7 @@ export class CommunityService {
         ...r,
         nickname: publicNickname(r.nickname),
         avatarKey: user?.avatarKey,
+        signature: user?.signature,
         summary: {
           year: value.year,
           totalUsageCount: value.totalUsageCount,

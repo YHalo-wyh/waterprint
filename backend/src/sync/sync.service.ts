@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { REPORT_YEAR } from '../report-year';
-import { accountNickname } from '../reports/annual';
+import { accountNickname, fixedWaterPrice } from '../reports/annual';
 import { normalizeHistory } from './qzxy';
 import { CampusSmsService } from '../auth/campus-sms.service';
 import { billMonths, fetchCampusSchool, fetchHistory, isRow } from './qzxy-client';
@@ -72,7 +72,7 @@ export class SyncService {
       campus: {
         school: owner.campusSchool,
         syncedAt: owner.campusSyncedAt,
-        price: owner.campusPrice,
+        price: fixedWaterPrice(owner.campusSchool) ? null : owner.campusPrice,
       },
       importWindow: this.campus.remainingImport(user),
       records: owner.usageRecords
@@ -101,8 +101,15 @@ export class SyncService {
   }
 
   async setPrice(user: User, price: number | null) {
+    const owner = await this.prisma.user.findUnique({
+      where: { id: user.sub, phone: user.phone },
+      select: { campusSchool: true },
+    });
+    if (!owner) throw new UnauthorizedException('请重新登录。');
+    if (fixedWaterPrice(owner.campusSchool))
+      throw new BadRequestException('云南大学按 0.027 元/升估算热水量。');
     const updated = await this.prisma.user.updateMany({
-      where: { id: user.sub, phone: user.phone, campusSyncedAt: { not: null } },
+      where: { id: user.sub, phone: user.phone, campusSchool: owner.campusSchool, campusSyncedAt: { not: null } },
       data: { campusPrice: price },
     });
     if (!updated.count) throw new BadRequestException('请先同步账单。');
@@ -144,7 +151,7 @@ export class SyncService {
           campusSchool: school,
           campusProjectId: config.projectId,
           campusSyncedAt: new Date(),
-          campusPrice: body.price ?? (changed ? null : undefined),
+          campusPrice: fixedWaterPrice(school) ? null : body.price ?? (changed ? null : undefined),
         },
         select: { id: true },
       });

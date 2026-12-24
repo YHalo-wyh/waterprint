@@ -22,6 +22,7 @@ interface CampusData {
 export interface CommunityPost {
   id: string
   nickname: string
+  signature?: string | null
   year: number
   avatarKey?: string | null
   mine: boolean
@@ -217,7 +218,7 @@ export const useWaterprintStore = defineStore('waterprint', () => {
     return { ...saved.summary, nickname: saved.nickname || saved.summary.nickname, id }
   }
   async function publishReport(id: string) {
-    return request<{ id: string }>(`/reports/${id}/publish`, { method: 'POST' })
+    return request<{ id: string; updated: boolean }>(`/reports/${id}/publish`, { method: 'POST' })
   }
   async function changeAvatar(image?: string) {
     const session = token.value

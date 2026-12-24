@@ -10,6 +10,7 @@ import { useWaterprintStore, type Report, type UsageRecord } from './stores/wate
 import {
   buildReport,
   deviceStats,
+  fixedWaterPrice,
   createDemoRecords,
   REPORT_YEAR,
   reportTitle,
@@ -120,6 +121,7 @@ const current = ref(0),
   still = ref(defaultReducedMotion())
 const last = computed(() => chapters.value.length - 1)
 const communityOpen = ref(location.hash === '#community')
+const priceFixed = computed(() => fixedWaterPrice(store.campus?.school))
 const reportChapter = computed(() => chapters.value[current.value]?.[0] || 'hero')
 provide('comparison', (metric: Metric) =>
   shared.value ? undefined : compare(store.rankings, report.value, metric),
@@ -133,6 +135,8 @@ const activeChapter = computed(() => (communityOpen.value ? 'community' : report
 const version = ref(0),
   activeId = ref(''),
   shared = ref(false)
+const hasPublished = computed(() => !!activeId.value || store.rankings.some((row) => row.mine))
+const publication = ref(0)
 const heroName = computed(() =>
   shared.value || report.value.source === 'demo' ? report.value.nickname : store.profile.nickname,
 )
@@ -545,7 +549,7 @@ function saveProfile() {
   })
 }
 function applyPrice(price: number | null) {
-  if (shared.value || !records.value.length) return
+  if (priceFixed.value || shared.value || !records.value.length) return
   const before = version.value
   run(async () => {
     const source = report.value.source
@@ -596,7 +600,7 @@ function setFlow(value: number) {
 }
 watch(version, () => (pendingId = ''))
 function publish() {
-  if (!communityOpen.value || panel.value !== 'publish' || activeId.value || report.value.source === 'demo')
+  if (!communityOpen.value || panel.value !== 'publish' || shared.value || report.value.source !== 'qzxy')
     return
   const revision = version.value
   run(async () => {
@@ -604,12 +608,14 @@ function publish() {
     if (!id) throw new Error('报告未保存，请重试。')
     if (revision !== version.value || panel.value !== 'publish' || !store.isLoggedIn) return
     pendingId = id
-    await store.publishReport(id)
+    const saved = await store.publishReport(id)
+    pendingId = ''
     if (revision !== version.value) return
-    activeId.value = id
+    activeId.value = saved.id
+    publication.value++
     if (panel.value === 'publish') open('link')
     void store.loadRankings()
-    if (!panel.value) showNotice('报告已发布到校园广场')
+    showNotice(saved.updated ? '已更新原报告，链接、点赞和评论已保留。' : '报告已发布到校园广场')
   })
 }
 const linkOnly = ref('')
@@ -626,10 +632,6 @@ async function createLink() {
   if (revision !== version.value || !store.isLoggedIn) throw new Error('报告已更新，请重新生成。')
   linkOnly.value = id
   return id
-}
-async function revokeLinks() {
-  await store.request('/reports/links/revoke', { method: 'POST' })
-  linkOnly.value = ''
 }
 function withdrawn(id: string) {
   if (id === activeId.value) {
@@ -799,6 +801,7 @@ onBeforeUnmount(() => {
         :active="activeChapter"
         :still="still || !!panel"
         :published="!!activeId"
+        :price-fixed="priceFixed"
         @flow="setFlow"
         @price="open('price')"
       />
@@ -823,6 +826,7 @@ onBeforeUnmount(() => {
     </main>
     <main v-if="communityOpen" aria-label="校园广场">
       <CommunitySquare
+        :key="publication"
         active
         :still="still"
         :report-id="shared ? '' : activeId"
@@ -845,13 +849,12 @@ onBeforeUnmount(() => {
         >
           查看我的报告
         </button>
-        <button v-else-if="activeId && !shared" class="primary" @click="open('link')">分享报告</button>
         <button
           v-else-if="store.campus?.school && report.source !== 'demo' && !shared"
           class="primary"
           @click="open('publish')"
         >
-          发布我的报告
+          {{ hasPublished ? '更新我的报告' : '发布我的报告' }}
         </button>
       </CommunitySquare>
     </main>
@@ -998,7 +1001,7 @@ onBeforeUnmount(() => {
               autocomplete="nickname"
               :placeholder="'留空显示「' + store.mobile + '」'"
             />
-            <label for="signature">个人签名<span>选填 · 本校热水榜可见</span></label>
+            <label for="signature">个人签名<span>选填 · 本校报告封面和热水榜可见</span></label>
             <input
               id="signature"
               v-model="signature"
@@ -1024,7 +1027,10 @@ onBeforeUnmount(() => {
               report.amountCount ? '、花费' : ''
             }}等统计信息。报告会参与本校排名。逐笔账单和设备名称仅自己可见。
           </p>
-          <button class="primary full" :disabled="busy" @click="publish">确认公开发布</button>
+          <p>每人只能公开一份报告。再次发布会更新原卡片，保留链接、点赞和评论。</p>
+          <button class="primary full" :disabled="busy" @click="publish">
+            {{ hasPublished ? '确认更新报告' : '确认公开发布' }}
+          </button>
         </div>
         <ShareLink
           v-else-if="panel === 'link' && (activeId || report.source === 'demo')"
@@ -1037,7 +1043,6 @@ onBeforeUnmount(() => {
           :name="heroName"
           :link-id="activeId"
           :create-link="createLink"
-          :revoke-links="store.isLoggedIn && !shared && report.source === 'qzxy' ? revokeLinks : undefined"
           @notice="showNotice"
         />
         <p v-if="hint && panel !== 'login' && panel !== 'profile'" role="status">{{ hint }}</p>

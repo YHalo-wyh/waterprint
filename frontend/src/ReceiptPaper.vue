@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { averageYuan, formatYuan, type Receipt, type Report } from './report'
-import { drawReceipt } from './receipt'
+import { drawReceipt, loadReceiptArt } from './receipt'
 import { createReceiptModel } from './receiptModel'
 import Icon from './Icon.vue'
 
@@ -154,15 +154,19 @@ function fallback() {
   paint()
 }
 function prepare() {
-  if (!ready.value || !props.active || model || !surface.value || !front.value || !back.value) return
+  if (!ready.value || !props.active || document.hidden || !surface.value || !front.value || !back.value) return
   try {
-    model = createReceiptModel(surface.value, front.value, back.value)
+    model ??= createReceiptModel(surface.value, front.value, back.value)
+    paint()
     built.value = !!model
   } catch {
     fallback()
   }
-  paint()
 }
+watch(expanded, prepare, { flush: 'post' })
+watch(built, (visible) => {
+  if (visible) paint()
+}, { flush: 'post' })
 watch(
   () => props.active,
   (visible) => {
@@ -174,26 +178,39 @@ watch(
       settle(goalX, goalY)
     }
   },
+  { flush: 'post' },
 )
 watch(
   () => props.still,
   () => settle(goalX, goalY),
 )
-onMounted(async () => {
+let previewTimer = 0
+function printPaper(art?: Awaited<ReturnType<typeof loadReceiptArt>>) {
+  if (!front.value || !back.value) return
   try {
-    await Promise.all([
-      drawReceipt(front.value!, props.bill),
-      drawReceipt(back.value!, props.bill, props.months),
-    ])
-    if (!front.value) return
+    drawReceipt(front.value, props.bill, art)
+    drawReceipt(back.value, props.bill, art, props.months)
+    if (model) fallback()
     ready.value = true
     emit('ready', front.value)
+    paint()
     prepare()
   } catch {
     emit('error')
   }
+}
+onMounted(async () => {
+  document.addEventListener('visibilitychange', prepare)
+  window.addEventListener('pageshow', prepare)
+  previewTimer = window.setTimeout(printPaper, 350)
+  const art = await loadReceiptArt().catch(() => undefined)
+  clearTimeout(previewTimer)
+  printPaper(art)
 })
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', prepare)
+  window.removeEventListener('pageshow', prepare)
+  clearTimeout(previewTimer)
   cancelAnimationFrame(frame)
   model?.dispose()
 })
@@ -237,10 +254,12 @@ onBeforeUnmount(() => {
             width="864"
             height="1152"
             aria-hidden="true"
-            @webglcontextlost="fallback"
+            @webglcontextlost.prevent="fallback"
+            @webglcontextrestored="prepare"
           ></canvas>
           <canvas v-show="!built" ref="front" class="face" aria-hidden="true"></canvas>
           <canvas v-show="!built" ref="back" class="face reverse" aria-hidden="true"></canvas>
+          <span v-if="!ready" class="paper-preview">热水小票<br />¥{{ formatYuan(bill.amount) }}</span>
         </button>
         <span id="ticket-info" hidden>{{ label }} 拖动或按方向键翻转。</span>
         <div class="paper-tools">
@@ -296,6 +315,15 @@ onBeforeUnmount(() => {
 }
 .paper-turn:disabled {
   background: transparent;
+}
+.paper-preview {
+  position: absolute;
+  inset: 5%;
+  display: grid;
+  place-content: center;
+  background: var(--white);
+  color: var(--blue);
+  font-size: clamp(16px, 2vw, 26px);
 }
 .paper-turn.dragging {
   cursor: grabbing;

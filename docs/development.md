@@ -35,6 +35,7 @@ docker compose up -d postgres
 ```bash
 npm run db:generate
 npm run db:push
+npx prisma db execute --schema backend/prisma/schema.prisma --file backend/prisma/one-public-report.sql
 ```
 
 以上 `db:push` 适用于空库。升级已有数据库前先备份。按现有表结构依次执行缺少的步骤，已应用的脚本不要重复运行。
@@ -42,6 +43,7 @@ npm run db:push
 - 还没有留言表时，运行 `npx prisma db execute --schema backend/prisma/schema.prisma --file backend/prisma/community.sql`。
 - 已有留言表、尚未增加学校归属和签名字段时，运行 `npx prisma db execute --schema backend/prisma/schema.prisma --file backend/prisma/schools.sql`。未能确认学校的历史内容不会进入任何学校的社区。
 - 运行 `npx prisma db execute --schema backend/prisma/schema.prisma --file backend/prisma/links.sql`，添加私享链接的可见范围。
+- 运行 `npx prisma db execute --schema backend/prisma/schema.prisma --file backend/prisma/one-public-report.sql`。每个账号保留最新一份公开报告，较早的公开报告转为私密，旧链接失效。脚本同时创建 PostgreSQL 部分唯一索引，限制每个账号最多一份公开报告。
 - 运行 `npm run db:generate`，重新构建并启动服务。
 
 4. 启动前后端
@@ -93,7 +95,7 @@ npm run dev
 - `GET /api/sync/qzxy/saved` 恢复当前用户已保存的资料、水价和 2026 年账单，返回可用的登录授权剩余秒数，不请求趣智校园
 - `PUT /api/auth/avatar` 接收 JSON 中的 Base64 字段 `image`，`DELETE` 恢复默认头像，`GET /api/auth/avatar/:key` 返回 WebP
 - `POST /api/reports` 提交 `year` 和可选 `flow`，以服务端账单生成私密报告
-- `POST /api/reports/:id/publish` 发布报告
+- `POST /api/reports/:id/publish` 发布或更新本校公开报告，响应中的 `id` 指向最终公开的卡片，`updated` 表示是否沿用原卡片
 - `POST /api/reports/links` 生成一份仅持链接可读的摘要
 - `POST /api/reports/links/revoke` 撤回本账号本年度全部私享链接
 - `GET /api/reports/:id` 按分享链接读取私享或已公开的摘要

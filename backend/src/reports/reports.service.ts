@@ -72,14 +72,39 @@ export class ReportsService {
   }
 
   async publish(id: string, userId: string) {
-    const user = await this.prisma.user.findUnique({ where: { id: userId }, select: { campusSchool: true } });
-    if (!user?.campusSchool) throw new BadRequestException('请重新同步账单，确认学校后再公开。');
-    const result = await this.prisma.report.updateMany({
-      where: { id, userId, visibility: 'PRIVATE', school: user.campusSchool, ...reportScope, source: 'qzxy' },
-      data: { visibility: 'PUBLIC', publishedAt: new Date() },
+    return this.prisma.$transaction(async (tx) => {
+      // Serialize publishing across tabs, including the first post when there is no report to lock.
+      const [owner] = await tx.$queryRaw<{ campusSchool: string | null }[]>`
+        SELECT "campusSchool" FROM "User" WHERE id = ${userId} FOR UPDATE
+      `;
+      if (!owner?.campusSchool) throw new BadRequestException('请重新同步账单，确认学校后再公开。');
+      const scope = { userId, school: owner.campusSchool, ...reportScope, source: 'qzxy' };
+      const draft = await tx.report.findFirst({
+        where: { ...scope, id, visibility: 'PRIVATE' },
+        select: { nickname: true, summary: true },
+      });
+      if (!draft) throw new NotFoundException('找不到本人的报告');
+      const current = await tx.report.findFirst({
+        where: { ...scope, visibility: 'PUBLIC' },
+        orderBy: [{ publishedAt: 'desc' }, { id: 'desc' }],
+        select: { id: true },
+      });
+      // Never transfer a link or its discussion to another school.
+      await tx.report.updateMany({
+        where: { userId, visibility: 'PUBLIC', ...(current && { id: { not: current.id } }) },
+        data: { visibility: 'PRIVATE', publishedAt: null },
+      });
+      const publishedAt = new Date();
+      if (current) {
+        const result = await tx.report.updateMany({
+          where: { id: current.id, userId, visibility: 'PUBLIC' },
+          data: { nickname: draft.nickname, summary: draft.summary as Prisma.InputJsonObject, publishedAt },
+        });
+        if (result.count) return { id: current.id, updated: true };
+      }
+      await tx.report.update({ where: { id }, data: { visibility: 'PUBLIC', publishedAt } });
+      return { id, updated: false };
     });
-    if (!result.count) throw new NotFoundException('找不到本人的报告');
-    return { id };
   }
 
   async withdraw(id: string, userId: string) {

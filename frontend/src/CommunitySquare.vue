@@ -193,6 +193,7 @@ watch(
     school,
     () => store.profile.id,
     () => store.profile.nickname,
+    () => store.profile.signature,
     () => store.profile.avatarKey,
     tab,
     scope,

@@ -14,37 +14,13 @@ const emit = defineEmits<{
   cancel: []
 }>()
 const store = useWaterprintStore()
-const wishes = [
-  '新的一年，常有惊喜',
-  '愿你所愿，都有回音',
-  '新岁平安，日日自在',
-  '愿每一场考试都顺利',
-  '愿你有梦，也有好眠',
-  '新年多见想见的人',
-  '愿你向阳，自在生长',
-  '新年快乐，万事胜意',
-  '愿你一路都有好天气',
-  '愿每次出发都满载而归',
-  '愿所有努力都开花',
-  '愿新的一年热气腾腾',
-]
-// Shuffle without repeats. Updates to a card keep its original greeting.
-const greetings = new Map<string, number>()
-let deck: number[] = []
-function greeting(id: string) {
-  if (!greetings.has(id)) {
-    if (!deck.length) deck = wishes.map((_, i) => i)
-    greetings.set(id, deck.splice(Math.floor(Math.random() * deck.length), 1)[0])
-  }
-  return greetings.get(id)!
-}
 const cards = computed(() =>
   props.posts.map((post) => {
     const index = post.summary.buddyIndex
     const buddy = buddies[index]
     return {
       post,
-      wish: wishes[greeting(post.id)],
+      signature: post.signature?.trim(),
       portrait: portraits[index] ?? '/art/pearl.webp',
       name: buddy?.name ?? '',
       color: buddy?.color ?? 'var(--blue)',
@@ -87,12 +63,12 @@ function reset() {
 </script>
 <template>
   <div class="report-grid">
-    <article v-for="{ post, wish, portrait, name, color, light } in cards" :key="post.id" class="postcard">
+    <article v-for="{ post, signature, portrait, name, color, light } in cards" :key="post.id" class="postcard">
       <button
         class="cover"
         :class="{ flipped: selected?.id === post.id }"
         :style="{ '--tint': light, '--accent': color }"
-        :aria-label="['翻看' + post.nickname + '的年度报告', name, wish].filter(Boolean).join('，')"
+        :aria-label="['翻看' + post.nickname + '的年度报告', name, signature].filter(Boolean).join('，')"
         aria-haspopup="dialog"
         @click="flip(post)"
       >
@@ -104,7 +80,7 @@ function reset() {
         <span class="author"
           ><Avatar :avatar-key="post.avatarKey" loading="lazy" decoding="async" /><b>{{ post.nickname }}</b></span
         >
-        <span class="greeting">{{ wish }}</span>
+        <span v-if="signature" class="signature">{{ signature }}</span>
       </button>
       <div class="card-tools">
         <template v-if="confirming === '撤回' + post.id">
@@ -152,7 +128,6 @@ function reset() {
       />
       <p v-else-if="error" role="alert">{{ error }} <button @click="flip(selected)">重试</button></p>
       <p v-else role="status">正在翻开年度报告…</p>
-      <a v-if="report" :href="'/report/' + selected.id">逐章浏览报告 <Icon name="next" /></a>
       <p v-if="notice" class="copy-status" role="status">{{ notice }}</p>
     </div>
   </dialog>
@@ -165,6 +140,8 @@ function reset() {
 }
 .postcard {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   border: 1px solid var(--foam);
   background: var(--white);
@@ -177,19 +154,21 @@ function reset() {
   display: flex;
   flex-direction: column;
   width: 100%;
-  aspect-ratio: 1;
+  flex: 1 0 auto;
+  min-height: 100cqw;
+  justify-content: flex-start;
+  padding: 63cqw 0 6cqw;
   gap: 0;
   border-radius: 23px 23px 0 0;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 76% 53% at 50% 24%, var(--tint), transparent),
+    radial-gradient(ellipse 76cqw 53cqw at 50% 24cqw, var(--tint), transparent),
     linear-gradient(155deg, #f6fcff, var(--white) 68%);
   transition: transform 0.2s ease-in;
 }
 .stamp,
 .author,
-.card-tools,
-.flip-dialog a {
+.card-tools {
   display: flex;
   align-items: center;
 }
@@ -199,12 +178,12 @@ function reset() {
   justify-content: space-between;
   width: 86%;
   position: absolute;
-  top: 7%;
+  top: 7cqw;
 }
 .mascot-art {
   width: 51%;
   position: absolute;
-  top: 12%;
+  top: 12cqw;
   transition: transform 0.38s var(--ease);
 }
 .cover:hover .mascot-art {
@@ -213,16 +192,14 @@ function reset() {
 .swells {
   position: absolute;
   z-index: -1;
-  inset: 42% 0 auto;
+  inset: 42cqw 0 auto;
   width: 100%;
-  height: 20%;
+  height: 20cqw;
   fill: none;
   stroke: var(--accent);
   opacity: 0.17;
 }
 .author {
-  position: absolute;
-  top: 64%;
   max-width: 89%;
   gap: 6px;
   --avatar-size: clamp(20px, 11cqw, 32px);
@@ -232,9 +209,11 @@ function reset() {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.greeting {
-  position: absolute;
-  top: 81%;
+.signature {
+  margin: 4cqw 6% 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: center;
   color: var(--muted);
   font: 400 clamp(11px, 5.7cqw, 16px) / 1.5 var(--font-user);
 }
@@ -269,22 +248,6 @@ function reset() {
     opacity: 1;
   }
 }
-.flip-dialog a {
-  justify-content: center;
-  gap: 6px;
-  color: var(--blue);
-  font-size: 14px;
-  min-height: 38px;
-}
-.flip-dialog .sheet {
-  padding-bottom: 8px;
-}
-.flip-dialog :deep(.annual-card) {
-  --hint-height: 16px;
-}
-.flip-dialog :deep(.annual-card:has(.local-hint)) {
-  --hint-height: 38px;
-}
 .copy-status {
   position: absolute;
   bottom: 76px;
@@ -299,9 +262,6 @@ function reset() {
   pointer-events: none;
 }
 @media (max-width: 760px) {
-  .cover {
-    content-visibility: auto;
-  }
   .report-grid {
     grid-template-columns: repeat(auto-fill, minmax(164px, 1fr));
     gap: 12px;
@@ -319,7 +279,7 @@ function reset() {
     border-radius: 16px 16px 0 0;
   }
   .stamp {
-    top: 5%;
+    top: 5cqw;
   }
   .card-tools {
     margin-inline: 4%;

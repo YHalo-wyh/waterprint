@@ -1,6 +1,7 @@
 // Dedicated, randomly named PostgreSQL schema and a loopback-only campus fixture.
 const assert = require('node:assert/strict')
 const { execFileSync } = require('node:child_process')
+const { readFileSync } = require('node:fs')
 const { randomUUID } = require('node:crypto')
 const { once } = require('node:events')
 const { createServer } = require('node:http')
@@ -194,6 +195,19 @@ async function main() {
     await api(path + '/publish', B, 'POST', undefined, 404)
     await api(path + '/publish', A, 'POST')
     const summary = await api(path)
+    const previous = await api('/reports', A, 'POST', { year: 2026 })
+    await pg.report.update({
+      where: { id: previous.id },
+      data: { visibility: 'PUBLIC', publishedAt: new Date('2025-01-01') },
+    })
+    const upgrade = readFileSync('backend/prisma/one-public-report.sql', 'utf8')
+    assert(/^water_test_[a-f0-9]{32}$/.test(schema))
+    execFileSync(process.execPath, [
+      require.resolve('prisma/build/index.js'), 'db', 'execute', '--schema', 'backend/prisma/schema.prisma', '--stdin',
+    ], { input: 'SET search_path TO "' + schema + '";\n' + upgrade })
+    await api('/reports/' + previous.id, null, 'GET', undefined, 404)
+    assert.equal((await pg.report.findUnique({ where: { id: previous.id } })).visibility, 'PRIVATE')
+    assert.equal((await api('/community?mine=1', A)).length, 1)
     assert.doesNotMatch(JSON.stringify(summary), /1380000|userId|private-device|loginCode/)
     assert(summary.summary.totalUsageCount > 0)
     assert.equal(summary.summary.water.priced, summary.summary.totalUsageCount * 12)
@@ -229,6 +243,7 @@ async function main() {
     await api(wall, C, 'POST', { ...message, reportId: report.id }, 404)
     await api('/community/' + report.id + '/like', B, 'POST')
     const card = (await api('/community', B))[0]
+    assert.equal(card.signature, signature)
     assert.equal(card.liked, true)
     const { classifyBuddy } = require('../backend/dist/reports/buddy.js')
     assert.equal(card.summary.buddyIndex, classifyBuddy(summary.summary).index)
@@ -251,6 +266,25 @@ async function main() {
     assert.equal(comment.nickname, '138****0002')
     assert(!JSON.stringify(comment).includes(b.user.phone))
     assert.equal((await api(wall, A)).items.length, 1)
+    await api('/community/' + report.id + '/like', B, 'POST')
+    await api('/auth/profile', A, 'PATCH', { nickname: '清晨小雨', signature: '签名已更新' })
+    assert.equal((await api('/community', B))[0].signature, '签名已更新')
+    const update = async () => {
+      const draft = await api('/reports', A, 'POST', { year: 2026 })
+      return api('/reports/' + draft.id + '/publish', A, 'POST')
+    }
+    for (const result of await Promise.all([update(), update()])) {
+      assert.equal(result.id, report.id)
+      assert.equal(result.updated, true)
+    }
+    const refreshed = await api('/community?mine=1', A)
+    assert.equal(refreshed.length, 1)
+    assert.equal(refreshed[0].likes, 1)
+    assert.equal(refreshed[0].messages, 1)
+    assert.equal((await api(path)).summary.water.price, 0.027)
+    assert.equal((await api(wall + '?reportId=' + report.id, B)).items[0].id, post.id)
+    await api('/community/' + report.id + '/like', B, 'DELETE')
+    await api('/auth/profile', A, 'PATCH', { nickname: '清晨小雨', signature })
     // An account changing schools can receive the same order IDs at its new campus.
     const fifth = await login(5)
     const E = fifth.accessToken
@@ -291,12 +325,30 @@ async function main() {
     assert.ok(filled.records.every(r => !r.missingDuration && r.durationMinutes === 2.5))
     assert.ok((await api('/sync/qzxy/saved', A)).records.every(r => r.missingDuration))
     usageDurationSeconds = undefined
+    projects[6] = 26
+    schools[26] = '云南大学'
+    const sixth = await login(6)
+    const F = sixth.accessToken
+    const yunnan = await api('/sync/qzxy', F, 'POST', { year: 2026, consent: true, useLogin: true, price: 0.02 })
+    assert.equal(yunnan.campus.price, null)
+    await api('/sync/qzxy/price', F, 'PATCH', { price: 0.02 }, 400)
+    await pg.user.update({ where: { id: sixth.user.id }, data: { campusPrice: 0.02 } })
+    assert.equal((await api('/sync/qzxy/saved', F)).campus.price, null)
+    const publishOnce = async () => {
+      const draft = await api('/reports', F, 'POST', { year: 2026 })
+      return api('/reports/' + draft.id + '/publish', F, 'POST')
+    }
+    const both = await Promise.all([publishOnce(), publishOnce()])
+    assert.equal(both[0].id, both[1].id)
+    assert.equal((await api('/community', F)).length, 1)
+    assert.equal((await api('/reports/' + both[0].id)).summary.water.price, 0.027)
     if (preview) {
       console.log('TEST_PREVIEW_READY')
       await once(process.stdin, 'data')
       process.stdin.pause()
     }
     await api('/auth/profile', A, 'PATCH', { nickname: '清晨小雨', signature: '' })
+    assert.equal((await api('/community', B))[0].signature, null)
     assert.equal((await api('/community/rankings', B))[0].signature, null)
     await api(path + '/withdraw', B, 'POST', undefined, 404)
     await api(path + '/withdraw', A, 'POST')

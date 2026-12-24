@@ -33,13 +33,16 @@ const props = defineProps<{
   active: string
   still: boolean
   published: boolean
+  priceFixed: boolean
 }>()
 const emit = defineEmits<{ ledger: []; price: []; flow: [value: number] }>()
 const r = props.report // App keys the chapter tree by report version.
 const metric = ref(0)
 const amountCount = r.amountCount ?? r.totalUsageCount
 const bill = receiptTotals(r)
-const adjustable = props.records.some(row => row.liters == null && !row.missingAmount && row.amount > 0)
+const adjustable = computed(
+  () => !props.priceFixed && props.records.some((row) => row.liters == null && !row.missingAmount && row.amount > 0),
+)
 const totals = [
   ['次数', r.totalUsageCount, '次', r.activeDays + ' 天留下了热水记录'],
   ['天数', r.activeDays, '天', '平均每天 ' + +(r.totalUsageCount / r.activeDays).toFixed(1) + ' 次'],
@@ -161,8 +164,6 @@ function dial(e: PointerEvent) {
     :months="r.monthStats"
     :active="active === 'receipt'"
     :has-water="!!water"
-    :adjustable="adjustable"
-    @price="emit('price')"
     :records="records"
     :still="still"
     @ledger="browse()"

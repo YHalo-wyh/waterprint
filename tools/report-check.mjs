@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { waterBuddy, portraits } from '../frontend/src/buddy.ts'
 import {
   accountNickname,
+  fixedWaterPrice,
   maskedNickname,
   buildReport,
   createDemoRecords,
@@ -25,6 +26,13 @@ import {
 import { shareLink, networkScope, reportEntry } from '../frontend/src/shareLink.ts'
 import { compare, leaders, ownStats } from '../frontend/src/ranking.ts'
 import { analogy, comparisons, percentage } from '../frontend/src/waterScale.ts'
+
+test('云南大学及本校校区使用固定单价，其他学校仍可调整', () => {
+  for (const school of ['云南大学', '云南大学（呈贡校区）', ' 云南大学 东陆校区 '])
+    assert.equal(fixedWaterPrice(school), true)
+  for (const school of [null, '云南大学滇池学院', '云南师范大学'])
+    assert.equal(fixedWaterPrice(school), false)
+})
 
 test('默认昵称只展示手机号首尾，保留自定义昵称，异常号码不回显', () => {
   assert.equal(maskedNickname('13800001234'), '138****1234')

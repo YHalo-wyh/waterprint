@@ -8,13 +8,12 @@ import RankNote from './RankNote.vue'
 import type { UsageRecord } from './stores/waterprint'
 import VolumeScene from './VolumeScene.vue'
 
-const emit = defineEmits<{ ledger: []; price: [] }>()
+const emit = defineEmits<{ ledger: [] }>()
 const { bill, hasWater, records, still } = defineProps<{
   bill: Receipt
   months: Report['monthStats']
   active: boolean
   hasWater: boolean
-  adjustable: boolean
   records?: UsageRecord[]
   still: boolean
 }>()
@@ -71,11 +70,8 @@ function download() {
           <button v-if="records?.length === bill.count" class="outline" @click="emit('ledger')">
             全年明细<Icon name="down" />
           </button>
-          <button v-if="adjustable" class="estimate-link" @click="emit('price')">
-            {{ hasWater ? '估算不准？调整水价' : '按水价估算用水量' }}
-          </button>
           <button
-            v-else-if="!hasWater && bill.source === 'qzxy' && bill.amount > 0"
+            v-if="!hasWater && bill.source === 'qzxy' && bill.amount > 0"
             class="estimate-link"
             @click="compare"
           >

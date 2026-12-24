@@ -1,9 +1,10 @@
 @import url("./tokens.css");
 *{box-sizing:border-box}
 html,body{margin:0;overflow-x:clip;color:var(--ink);background:var(--paper);font-family:var(--font-body);line-height:1.6;font-variant-numeric:tabular-nums}
-html{scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:var(--edge) var(--ice)}
+html{scroll-snap-type:y mandatory;scrollbar-width:thin;scrollbar-color:var(--edge) var(--ice)}
 html:has(dialog[open]){overflow-y:hidden}
-section{position:relative;min-height:100svh;min-height:100dvh;scroll-snap-align:start;isolation:isolate;overflow:clip}
+section{position:relative;min-height:100svh;min-height:100dvh;isolation:isolate;overflow:clip}
+.story>main>section[id]:not(.plaza){scroll-snap-align:start;scroll-snap-stop:always}
 h1,h2,h3,p{margin:0;min-width:0;overflow-wrap:break-word}
 h1,h2{font:680 clamp(48px,5.2vw,76px)/1.17 var(--font-display);text-wrap:balance}
 p{line-height:1.85}

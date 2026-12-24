@@ -1,7 +1,6 @@
 import { averageYuan, formatYuan, type Receipt, type Report } from './report'
 
-// The same print is used on the page and in the downloaded image.
-export async function drawReceipt(canvas: HTMLCanvasElement, bill: Receipt, months?: Report['monthStats']) {
+export async function loadReceiptArt() {
   const css = getComputedStyle(document.documentElement)
   const token = (key: string) => css.getPropertyValue('--' + key).trim()
   const drop = new Image(),
@@ -9,11 +8,23 @@ export async function drawReceipt(canvas: HTMLCanvasElement, bill: Receipt, mont
   drop.src = '/art/campus-drop.webp'
   mark.src = '/art/waterprint.svg'
   await Promise.allSettled([
-    drop.decode(),
-    mark.decode(),
-    document.fonts.load('680 76px ' + token('font-display'), '校园热水小票'),
-    document.fonts.load('500 40px ' + token('font-body'), '水迹 Waterprint 2026'),
+    drop.decode?.(),
+    mark.decode?.(),
+    document.fonts?.load('680 76px ' + token('font-display'), '校园热水小票'),
+    document.fonts?.load('500 40px ' + token('font-body'), '水迹 Waterprint 2026'),
   ])
+  return { drop, mark }
+}
+
+// Both sides can be printed without waiting for optional artwork or web fonts.
+export function drawReceipt(
+  canvas: HTMLCanvasElement,
+  bill: Receipt,
+  art?: Awaited<ReturnType<typeof loadReceiptArt>>,
+  months?: Report['monthStats'],
+) {
+  const css = getComputedStyle(document.documentElement)
+  const token = (key: string) => css.getPropertyValue('--' + key).trim()
   canvas.width = 1080
   canvas.height = 1440
   const ctx = canvas.getContext('2d')
@@ -87,10 +98,10 @@ export async function drawReceipt(canvas: HTMLCanvasElement, bill: Receipt, mont
     c.stroke()
   }
   c.restore()
-  if (mark.naturalWidth) c.drawImage(mark, 137, 126, 52, 56)
+  if (art?.mark.naturalWidth) c.drawImage(art.mark, 137, 126, 52, 56)
   line('水迹 Waterprint', 205, 170, 41, 'blue', 600)
   line(String(bill.year), 941, 174, 59, 'blue', 500, 'right', 'number')
-  if (drop.naturalWidth) c.drawImage(drop, 680, 200, 256, 256)
+  if (art?.drop.naturalWidth) c.drawImage(art.drop, 680, 200, 256, 256)
   if (months) {
     line('每月用水次数', 134, 291, 77, 'ink', 680, 'left', 'display')
     rule(474)
@@ -101,7 +112,8 @@ export async function drawReceipt(canvas: HTMLCanvasElement, bill: Receipt, mont
       const color = count === peak ? 'blue' : count ? 'track' : 'ice'
       c.fillStyle = token(color)
       c.beginPath()
-      c.roundRect(x - 20, 803 - height, 40, height, 20)
+      if (c.roundRect) c.roundRect(x - 20, 803 - height, 40, height, 20)
+      else c.rect(x - 20, 803 - height, 40, height)
       c.fill()
       line(String(count), x, 780 - height, 32, count === peak ? 'blue' : 'muted', 600, 'center', 'number', 60)
       line(String(month), x, 865, 34, 'muted', 500, 'center')

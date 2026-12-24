@@ -52,9 +52,12 @@ export function createReceiptModel(
     alpha: true,
     premultipliedAlpha: false,
     antialias: false,
+    // The sheet is drawn on demand, including when it moves into the enlarged view.
+    preserveDrawingBuffer: true,
     powerPreference: 'low-power',
   })
-  if (!gl) return
+  if (!gl || gl.isContextLost()) return
+  gl.viewport(0, 0, canvas.width, canvas.height)
   const program = gl.createProgram()
   if (!program) return
   for (const [type, source] of [

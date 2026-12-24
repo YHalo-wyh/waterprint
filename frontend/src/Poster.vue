@@ -10,7 +10,6 @@ const props = defineProps<{
   linkId?: string
   createLink?: () => Promise<string>
   publicCard?: boolean
-  revokeLinks?: () => Promise<void>
 }>()
 const emit = defineEmits<{ notice: [msg: string] }>()
 const r = props.report
@@ -60,25 +59,8 @@ const preview = ref(''),
 const origin = shareOrigins()[0]
 const hint = networkScope(origin)
 const isPersonal = r.source === 'qzxy' && !props.linkId
-const confirming = ref(false)
-const revoking = ref(false)
-async function revoke() {
-  if (!props.revokeLinks || copying.value || revoking.value) return
-  revoking.value = true
-  try {
-    await props.revokeLinks()
-    fallback.value = ''
-    emit('notice', '已撤回全部私享链接，广场发布的报告保持不变。')
-  } catch (e) {
-    emit('notice', (e as Error).message)
-  } finally {
-    confirming.value = false
-    revoking.value = false
-  }
-}
 async function copy() {
-  if (copying.value || revoking.value) return
-  confirming.value = false
+  if (copying.value) return
   copying.value = true
   try {
     if (isPersonal && !props.createLink) throw new Error('暂时无法生成私享链接。')
@@ -274,18 +256,6 @@ onMounted(async () => {
       <p v-else-if="failed" role="alert">图片生成失败，请重新打开。</p>
       <p v-else role="status">正在生成年度报告…</p>
     </div>
-    <p v-if="revokeLinks" class="link-access">
-      <template v-if="confirming">
-        <button :disabled="revoking" @click="confirming = false">取消</button>
-        <button :disabled="revoking" @click="revoke">
-          {{ revoking ? '撤回中…' : '确认撤回全部私享链接' }}
-        </button>
-      </template>
-      <template v-else>
-        <span>{{ isPersonal ? '持链接者可查看摘要，不会发布到广场。' : '已公开的报告不受影响。' }}</span>
-        <button :disabled="copying" @click="confirming = true">撤回私享链接</button>
-      </template>
-    </p>
     <p v-if="hint" class="local-hint">{{ hint }}</p>
     <input
       v-if="fallback"
@@ -295,7 +265,7 @@ onMounted(async () => {
       @click="($event.target as HTMLInputElement).select()"
     />
     <div class="poster-actions">
-      <button class="outline" :disabled="copying || revoking" @click="copy">
+      <button class="outline" :disabled="copying" @click="copy">
         <Icon name="link" />{{ copying ? '生成中…' : '复制链接' }}
       </button>
       <button class="primary" :disabled="!preview" @click="download"><Icon name="download" />保存图片</button>
@@ -307,7 +277,7 @@ onMounted(async () => {
   text-align: center;
   --preview-height: 94dvh - 230px;
 }
-.annual-card:has(.link-access + .local-hint) {
+.annual-card:has(.local-hint) {
   --hint-height: 26px;
 }
 .preview {
@@ -334,21 +304,6 @@ onMounted(async () => {
 .annual-card .local-hint {
   font-size: 12px;
   margin-top: 4px;
-}
-.link-access {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--muted);
-}
-.link-access span {
-  text-align: left;
-}
-.link-access button {
-  font-size: inherit;
-  min-height: 36px;
-  color: var(--blue);
 }
 .annual-card input {
   width: 100%;

@@ -57,6 +57,10 @@ export const reportRecords = (rows: UsageRecord[]) =>
 export const defaultFlow = 8;
 const referenceMilliYuanPerLiter = 27;
 export const referencePrice = referenceMilliYuanPerLiter / 1000;
+export function fixedWaterPrice(school?: string | null) {
+  const name = school?.normalize('NFKC').replace(/\s+/gu, '');
+  return !!name && /^云南大学(?:[(【-]?(?:呈贡|东陆)校区[)】]?)?$/.test(name);
+}
 
 // Amounts have three decimal places. Round to the nearest mL before summing bills.
 export function referenceMilliliters(amount: number) {
