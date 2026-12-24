@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="136" height="48" viewBox="0 0 136 48" role="img" aria-label="开发部署">
+<svg xmlns="http://www.w3.org/2000/svg" id="still" width="136" height="48" viewBox="0 0 136 48" role="img" aria-label="开发部署">
   <title>开发部署</title>
   <style>
     svg { color: #0855b7 }
     .edge { stroke: #a5d0fe }
+    svg:target * { animation: none }
+    svg:target .glint { display: none }
     @media (prefers-color-scheme: dark) {
       svg { color: #c2e6ff }
       .edge { stroke: #2c609c }

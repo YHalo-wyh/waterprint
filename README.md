@@ -7,21 +7,27 @@
 <p align="center">这一年，你最常几点用热水？<br>翻开日历，看看哪天用得最多。</p>
 
 <p align="center">
-  <a href="https://121.41.195.35/?demo=1"><picture>
+  <a href="https://121.41.195.35/?demo=1"><picture><source
+    media="(prefers-reduced-motion: reduce) and (max-width: 359px)" srcset="docs/images/buttons/demo.svg#still 1.67x">
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 485px)" srcset="docs/images/buttons/demo.svg#still 1.44x">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/buttons/demo.svg#still">
     <source media="(max-width: 359px)" srcset="docs/images/buttons/demo.svg 1.67x">
     <source media="(max-width: 485px)" srcset="docs/images/buttons/demo.svg 1.44x">
-    <img src="docs/images/buttons/demo.svg" alt="在线体验">
-  </picture></a>
-  <a href="docs/guide.md"><picture>
+    <img src="docs/images/buttons/demo.svg" alt="在线体验"></picture></a>
+  <a href="docs/guide.md"><picture><source
+    media="(prefers-reduced-motion: reduce) and (max-width: 359px)" srcset="docs/images/buttons/guide.svg#still 1.67x">
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 485px)" srcset="docs/images/buttons/guide.svg#still 1.44x">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/buttons/guide.svg#still">
     <source media="(max-width: 359px)" srcset="docs/images/buttons/guide.svg 1.67x">
     <source media="(max-width: 485px)" srcset="docs/images/buttons/guide.svg 1.44x">
-    <img src="docs/images/buttons/guide.svg" alt="使用指南">
-  </picture></a>
-  <a href="docs/development.md"><picture>
+    <img src="docs/images/buttons/guide.svg" alt="使用指南"></picture></a>
+  <a href="docs/development.md"><picture><source
+    media="(prefers-reduced-motion: reduce) and (max-width: 359px)" srcset="docs/images/buttons/development.svg#still 1.67x">
+    <source media="(prefers-reduced-motion: reduce) and (max-width: 485px)" srcset="docs/images/buttons/development.svg#still 1.44x">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/buttons/development.svg#still">
     <source media="(max-width: 359px)" srcset="docs/images/buttons/development.svg 1.67x">
     <source media="(max-width: 485px)" srcset="docs/images/buttons/development.svg 1.44x">
-    <img src="docs/images/buttons/development.svg" alt="开发部署">
-  </picture></a>
+    <img src="docs/images/buttons/development.svg" alt="开发部署"></picture></a>
 </p>
 
 <p align="center"><sub>无需登录，示例使用虚构账单。</sub></p>

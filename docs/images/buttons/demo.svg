@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="136" height="48" viewBox="0 0 136 48" role="img" aria-label="在线体验">
+<svg xmlns="http://www.w3.org/2000/svg" id="still" width="136" height="48" viewBox="0 0 136 48" role="img" aria-label="在线体验">
   <title>在线体验</title>
   <style>
     svg { color: #ffffff }
     .edge { stroke: #0662ec }
+    svg:target * { animation: none }
+    svg:target .glint { display: none }
     @media (prefers-color-scheme: dark) {
       svg { color: #ffffff }
       .edge { stroke: #4baaff }
