@@ -1,20 +1,30 @@
 <p align="center">
-  <img src="frontend/public/art/waterprint.svg" width="84" alt="水迹标志">
+  <img src="docs/images/waterprint.svg" width="184" alt="水迹">
 </p>
 
 <h2 align="center">趣智校园2026年度报告</h2>
 
-<p align="center">
-  这一年，你最常几点用热水？翻开日历，从一笔账单看到一整年的用水习惯。
-</p>
+<p align="center">这一年，你最常几点用热水？<br>翻开日历，看看哪天用得最多。</p>
 
 <p align="center">
-  <a href="https://121.41.195.35/?demo=1"><img src="docs/images/buttons/demo.png" width="81" alt="在线体验"></a>
-  <a href="docs/guide.md"><img src="docs/images/buttons/guide.png" width="81" alt="使用指南"></a>
-  <a href="docs/development.md"><img src="docs/images/buttons/development.png" width="81" alt="开发部署"></a>
+  <a href="https://121.41.195.35/?demo=1"><picture>
+    <source media="(max-width: 359px)" srcset="docs/images/buttons/demo.svg 1.67x">
+    <source media="(max-width: 485px)" srcset="docs/images/buttons/demo.svg 1.44x">
+    <img src="docs/images/buttons/demo.svg" alt="在线体验">
+  </picture></a>
+  <a href="docs/guide.md"><picture>
+    <source media="(max-width: 359px)" srcset="docs/images/buttons/guide.svg 1.67x">
+    <source media="(max-width: 485px)" srcset="docs/images/buttons/guide.svg 1.44x">
+    <img src="docs/images/buttons/guide.svg" alt="使用指南">
+  </picture></a>
+  <a href="docs/development.md"><picture>
+    <source media="(max-width: 359px)" srcset="docs/images/buttons/development.svg 1.67x">
+    <source media="(max-width: 485px)" srcset="docs/images/buttons/development.svg 1.44x">
+    <img src="docs/images/buttons/development.svg" alt="开发部署">
+  </picture></a>
 </p>
 
-<p align="center">无需登录即可体验，示例使用虚构账单。</p>
+<p align="center"><sub>无需登录，示例使用虚构账单。</sub></p>
 
 [![蓝色粒子在水面上方聚成水滴](docs/images/chapters/01-hero.webp)](https://121.41.195.35/?demo=1#hero)
 
